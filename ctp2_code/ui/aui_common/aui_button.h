@@ -79,6 +79,9 @@ public:
 		sint32 x = 0,
 		sint32 y = 0 );
 
+	// MoM headless driver: fire this button's action as a completed press.
+	void InjectPress( void );
+
 protected:
 	aui_Button()
 	:
