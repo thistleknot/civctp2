@@ -15,7 +15,7 @@ The component names below describe proposed responsibilities. They are not claim
 
 | Component | Responsibility | Inputs | Output |
 |---|---|---|---|
-| Keymap adapter | Expose the order under lowercase `i` and the existing remapping screen; preserve custom bindings | Key event, current keymap | Auto-Explore order request |
+| Command adapter | Expose the order under lowercase `i`, the existing remapping screen, and the Army Manager context menu; preserve custom bindings and route both commands to one order request | Key event or selected-army menu action, current keymap | Auto-Explore order request |
 | Order controller | Start, continue, and stop the unit order; yield to a replacement player order | Unit state, order state, owner turn | One movement-segment request or stop reason |
 | Known-map view | Supply only the acting player's currently known tiles, visible units, ownership, and improvements | Player visibility state | Owner-scoped map facts |
 | Route-cost provider | Find reachable paths using unit movement type, native terrain costs, road discounts, and entry restrictions | Unit, origin, candidate tile | Legal path and native movement cost |
@@ -39,7 +39,11 @@ Foreign cities, foreign territory, hostile-occupied tiles, and any tile the unit
 - Owner-visible map and hostile-unit queries; no hidden-map reads are allowed.
 - Native pathfinding, road cost, foreign entry restrictions, terrain defense, and movement-segment execution.
 
-The installed keymap already uses case-sensitive bindings. Lowercase `i` is unassigned; uppercase `I` remains `INVESTIGATE_CITY`. The full C++ extension points must be confirmed before implementation.
+The installed keymap uses case-sensitive bindings. Lowercase `i` is unassigned; uppercase `I` remains `INVESTIGATE_CITY`. The `KEY_FUNCTION`/`func2key` tables and `km_screen` Unit-tab list provide remapping; the Army Manager menu and keyboard action enqueue the same native unit order. Keymap initialization must run its legacy-binding migration after the saved file reaches EOF. `ArmyData::ExecuteOrders` advances the persistent order, `UnitAstar::FindPath` supplies owner-scoped native routes, and `GEV_CheckOrders` re-enters after each movement event. The planner examines known candidate tiles within `vision range + maximum movement + 1`, counts unknown tiles in the unit vision radius, and chooses one candidate path each time the order is advanced. Under threat it scans currently visible enemies within the stack movement allowance and considers only defensive destinations reachable within one maximum movement allowance. If the current tile is the strongest reachable defensive posture, the order stays active and holds position until the next order evaluation. A legacy keymap gets lowercase `i` only if that exact case-sensitive key is free; a conflicting saved binding is retained and the new action remains remappable.
+
+`g_orderInfo` is positional metadata used by engine diagnostics. Keep one row per enum slot through `UNIT_ORDER_AUTO_EXPLORE`; the pre-existing `UNIT_ORDER_UPGRADE` entry must remain at slot 63 so Auto-Explore occupies slot 64.
+
+When an Auto-Explore path reaches its local endpoint, `ArmyData::IncrementOrderPath` must preserve the head `UNIT_ORDER_AUTO_EXPLORE`; the already queued `GEV_CheckOrders` then re-enters `ExecuteOrders`, which chooses the next target. Ordinary GOTO orders still complete and are removed at their path endpoint. If movement is exhausted first, the same Auto-Explore order remains queued. `Player::ResetAllMovement` refreshes movement before `Player::BeginTurnUnits` queues each `GEV_BeginTurnArmy`; after the army begin-turn events, `GEV_BeginTurnExecute` re-enters the retained human Auto-Explore order. Do not replace the order with `UNIT_ORDER_MOVE`, `UNIT_ORDER_MOVE_TO`, or a second persistence mechanism. A player-issued replacement order continues to clear/replace it through the existing order API.
 
 ## Not in This Design
 

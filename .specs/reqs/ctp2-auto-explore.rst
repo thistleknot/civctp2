@@ -16,7 +16,7 @@ and :doc:`../../specs/ctp2-auto-explore.decision`.
    :status: open
    :tags: functional, keymap
 
-   When the executable loads an existing player keymap that lacks Auto-Explore, the system shall provide the lowercase ``i`` default while preserving every other saved binding.
+   When the executable loads an existing player keymap that lacks Auto-Explore, the system shall bind Auto-Explore to lowercase ``i`` if it is unassigned, or preserve the existing ``i`` assignment and expose Auto-Explore for remapping through ``K`` if it is assigned.
 
 .. req:: Choose safe exploration targets by value per cost
    :id: AE-REQ-003
@@ -45,3 +45,17 @@ and :doc:`../../specs/ctp2-auto-explore.decision`.
    :tags: functional, lifecycle
 
    When a route becomes unsafe, blocked, or no longer useful, the system shall replan from the unit's actual location or stop the order without replacing a newer player order.
+
+.. req:: Continue Auto-Explore across turns
+   :id: AE-REQ-007
+   :status: open
+   :tags: functional, lifecycle, turn-processing
+
+   While safe useful destinations remain, when an Auto-Explore path ends or the unit exhausts its movement for the turn, the system shall retain that same native order and re-evaluate it at the path endpoint or automatically after movement is restored on the unit's next turn.
+
+.. req:: Start Auto-Explore from the Army Manager
+   :id: AE-REQ-007
+   :status: open
+   :tags: functional, unit-order, user-interface
+
+   When a player selects Auto-Explore from the Army Manager context menu for an eligible selected army, the system shall enqueue the same native unit order used by the Auto-Explore keyboard action.

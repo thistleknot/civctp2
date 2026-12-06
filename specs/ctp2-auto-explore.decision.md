@@ -12,7 +12,7 @@ The installed default keymap is case-sensitive: uppercase `A` is `ENDTURN`, lowe
 
 ## Decision
 
-Implement Auto-Explore in the compiled game executable as a first-class, remappable unit order. Use lowercase `i` as the initial default binding, preserving uppercase `I` and all existing player bindings. Use only information known to the acting player. Use native movement and road costs, reject unsafe foreign or occupied tiles, rank exploration by newly visible unknown area per path cost, and switch to the strongest reachable safe defensive terrain when a hostile is visible nearby.
+Implement Auto-Explore in the compiled game executable as a first-class, remappable unit order. Use lowercase `i` as the initial default binding when it is free, preserving uppercase `I` and all saved player bindings. If an existing player keymap already assigns lowercase `i`, preserve that explicit assignment and leave Auto-Explore unbound until the player remaps it through `K`. Use only information known to the acting player. Use native movement and road costs, reject unsafe foreign or occupied tiles, rank exploration by newly visible unknown area per path cost, and switch to the strongest reachable safe defensive terrain when a hostile is visible nearby.
 
 SLIC and scenario data are not required to enable or execute this behavior.
 
