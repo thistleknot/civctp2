@@ -1978,11 +1978,6 @@ void ControlPanelWindow::ClearTargetingMode()
 	m_currentTerrainRec    = NULL;
 	m_currentTerrainImpRec = NULL;
 
-	// Deactivate script targeting if it was active (avoid recursion — just
-	// reset the flag, don't call Cancel() which calls back into us)
-	if(g_scriptTargetMode && g_scriptTargetMode->IsActive())
-		g_scriptTargetMode->Deactivate();
-
 	if(g_cursorManager)
 		g_cursorManager->SetCursor(CURSORINDEX_DEFAULT);
 
