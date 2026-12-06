@@ -12361,20 +12361,22 @@ size_t ArmyData::CargoCountIf(UnitRecord::BoolAccessor a_HasProperty) const
 	for (size_t i = 0; i < unitCount; ++i)
 	{
 		// Check army unit itself
-		if ((m_array[i].GetDBRec()->*a_HasProperty)())
+		const UnitRecord *rec = m_array[i].IsValid() ? m_array[i].GetDBRec() : NULL;
+		if (rec && (rec->*a_HasProperty)())
 		{
 			++propertyCount;
 		}
 
 		// Check cargo of army unit
 		UnitDynamicArray const *    cargo       =
-		    m_array[i].AccessData()->GetCargoList();
+		    m_array[i].IsValid() ? m_array[i].AccessData()->GetCargoList() : NULL;
 		size_t const                cargoCount  =
 		    cargo ? static_cast<size_t>(cargo->Num()) : 0;
 
 		for (size_t j = 0; j < cargoCount; ++j)
 		{
-			if ((cargo->Access(j).GetDBRec()->*a_HasProperty)())
+			const UnitRecord *crec = cargo->Access(j).IsValid() ? cargo->Access(j).GetDBRec() : NULL;
+			if (crec && (crec->*a_HasProperty)())
 			{
 				++propertyCount;
 			}
