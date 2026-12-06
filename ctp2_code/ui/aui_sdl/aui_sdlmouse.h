@@ -28,6 +28,8 @@ public:
 
 	virtual sint32 ManipulateInputs(aui_MouseEvent *data, BOOL add);
 	virtual void GetInput(SDL_Event* event);
+	void InjectSyntheticEvent(SDL_Event* event);
+	static bool IsVirtualMouseEnabled();
 
 protected:
 	aui_SDLMouse() {}

@@ -45,7 +45,15 @@ aui_SDLMouse::aui_SDLMouse(
 	if (!AUI_SUCCESS(*retval)) return;
 
 	int x = 0, y = 0;
-	SDL_GetMouseState(&x, &y);
+	if (IsVirtualMouseEnabled())
+	{
+		x = 400;
+		y = 300;
+	}
+	else
+	{
+		SDL_GetMouseState(&x, &y);
+	}
 	m_data.position.x = x;
 	m_data.position.y = y;
 
@@ -90,8 +98,29 @@ AUI_ERRCODE aui_SDLMouse::HandleAnim()
 	return AUI_ERRCODE_HANDLED;
 }
 
+bool aui_SDLMouse::IsVirtualMouseEnabled()
+{
+	static int cached = -1;
+	if (cached < 0)
+	{
+		const char* env = getenv("UIWALK_VIRTUAL_MOUSE");
+		cached = (env && strcmp(env, "1") == 0) ? 1 : 0;
+	}
+	return cached == 1;
+}
+
+void aui_SDLMouse::InjectSyntheticEvent(SDL_Event* event)
+{
+	if (!event) return;
+	GetInput(event);
+	ManipulateInputs(GetLatestMouseEvent(), TRUE);
+}
+
 int SDLMouseMessageHandler(void* userdata, SDL_Event* event)
 {
+	if (aui_SDLMouse::IsVirtualMouseEnabled())
+		return 0;
+
 	aui_SDLMouse* mouse = static_cast<aui_SDLMouse*>(userdata);
 	switch (event->type)
 	{
@@ -179,8 +208,19 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 	sint32 numManipulated = 0;
 
 	static sint32 index = 0;
-	// We have to pump event, otherwise we get into endless mouse scroll
-	SDL_PumpEvents();
+	// We have to pump event, otherwise we get into endless mouse scroll.
+	// SDL_PumpEvents() delivers each queued mouse event to SDLMouseMessageHandler,
+	// which calls back into this function. Pumping again from that nested call
+	// recurses once per queued event and overflows the 1 MB stack when thousands
+	// of mouse messages are waiting (e.g. during AI turns). Pump only from the
+	// outermost call.
+	static bool s_isPumping = false;
+	if (!s_isPumping)
+	{
+		s_isPumping = true;
+		SDL_PumpEvents();
+		s_isPumping = false;
+	}
 
 	SDL_mutexP(s_cs);
 

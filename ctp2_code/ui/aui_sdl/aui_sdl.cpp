@@ -16,6 +16,7 @@
 #include "aui_listbox.h"
 #include "c3ui.h"
 #include "aui_sdlsurface.h"
+#include "aui_sdlmouse.h"
 #include "messagemodal.h"
 
 extern C3UI *g_c3ui;
@@ -51,6 +52,66 @@ void MoM_WindowsMessageHook(void * userdata, void * hWnd,
 					? dynamic_cast<aui_SDLSurface *>(g_c3ui->Primary()) : NULL;
 				int result = surface ? SDL_SaveBMP(surface->GetSDLSurface(), nameBuf + 8) : -1;
 				if (dbg) { fprintf(dbg, "INJECT capture '%s' result=%d\n", nameBuf + 8, result); fclose(dbg); dbg = NULL; }
+			}
+			else if (strncmp(nameBuf, "mouse:", 6) == 0)
+			{
+				aui_SDLMouse *sdlMouse = g_c3ui
+					? dynamic_cast<aui_SDLMouse *>(g_c3ui->TheMouse()) : NULL;
+				const char *sub = nameBuf + 6;
+				int mx = 0, my = 0;
+				const char *colon = strchr(sub, ':');
+				if (sdlMouse && colon && sscanf(colon + 1, "%d,%d", &mx, &my) == 2)
+				{
+					auto sendMotion = [&](int x, int y, Uint32 state) {
+						SDL_Event ev;
+						memset(&ev, 0, sizeof(ev));
+						ev.type = SDL_MOUSEMOTION;
+						ev.motion.timestamp = SDL_GetTicks();
+						ev.motion.x = x;
+						ev.motion.y = y;
+						ev.motion.state = state;
+						sdlMouse->InjectSyntheticEvent(&ev);
+					};
+					auto sendButton = [&](Uint32 type, int x, int y, Uint8 btn, Uint8 state) {
+						SDL_Event ev;
+						memset(&ev, 0, sizeof(ev));
+						ev.type = type;
+						ev.button.timestamp = SDL_GetTicks();
+						ev.button.button = btn;
+						ev.button.state = state;
+						ev.button.clicks = 1;
+						ev.button.x = x;
+						ev.button.y = y;
+						sdlMouse->InjectSyntheticEvent(&ev);
+					};
+					if (strncmp(sub, "move:", 5) == 0)
+					{
+						sendMotion(mx, my, 0);
+					}
+					else if (strncmp(sub, "down:", 5) == 0)
+					{
+						sendMotion(mx, my, 0);
+						sendButton(SDL_MOUSEBUTTONDOWN, mx, my, SDL_BUTTON_LEFT, SDL_PRESSED);
+					}
+					else if (strncmp(sub, "up:", 3) == 0)
+					{
+						sendButton(SDL_MOUSEBUTTONUP, mx, my, SDL_BUTTON_LEFT, SDL_RELEASED);
+					}
+					else if (strncmp(sub, "click:", 6) == 0)
+					{
+						sendMotion(mx, my, 0);
+						sendButton(SDL_MOUSEBUTTONDOWN, mx, my, SDL_BUTTON_LEFT, SDL_PRESSED);
+						sendButton(SDL_MOUSEBUTTONUP, mx, my, SDL_BUTTON_LEFT, SDL_RELEASED);
+					}
+					else if (strncmp(sub, "rclick:", 7) == 0)
+					{
+						sendMotion(mx, my, 0);
+						sendButton(SDL_MOUSEBUTTONDOWN, mx, my, SDL_BUTTON_RIGHT, SDL_PRESSED);
+						sendButton(SDL_MOUSEBUTTONUP, mx, my, SDL_BUTTON_RIGHT, SDL_RELEASED);
+					}
+					if (dbg) { fprintf(dbg, "INJECT mouse '%s' (%d,%d) OK\n", sub, mx, my); fclose(dbg); dbg = NULL; }
+				}
+				else if (dbg) { fprintf(dbg, "INJECT mouse '%s' refused (mouse=%p)\n", sub, (void*)sdlMouse); fclose(dbg); dbg = NULL; }
 			}
 			else if (strncmp(nameBuf, "response:", 9) == 0 && g_modalMessage)
 			{
