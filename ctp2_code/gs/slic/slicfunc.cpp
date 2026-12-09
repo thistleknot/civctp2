@@ -8519,3 +8519,44 @@ SFN_ERROR Slic_ClearEffectRules::Call(SlicArgList *args)
 	m_result.m_int = 1;
 	return SFN_ERROR_OK;
 }
+
+SFN_ERROR Slic_GetUnitOffense::Call(SlicArgList *args)
+{
+	if(args->Count() != 1)
+		return SFN_ERROR_NUM_ARGS;
+	Unit unit;
+	if(!args->GetUnit(0, unit))
+		return SFN_ERROR_TYPE_ARGS;
+	if(!unit.IsValid()) {
+		m_result.m_int = 0;
+		return SFN_ERROR_OK;
+	}
+	m_result.m_int = static_cast<sint32>(unit.AccessData()->GetOffense(unit));
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetUnitDefense::Call(SlicArgList *args)
+{
+	if(args->Count() != 1)
+		return SFN_ERROR_NUM_ARGS;
+	Unit unit;
+	if(!args->GetUnit(0, unit))
+		return SFN_ERROR_TYPE_ARGS;
+	if(!unit.IsValid()) {
+		m_result.m_int = 0;
+		return SFN_ERROR_OK;
+	}
+	m_result.m_int = static_cast<sint32>(unit.GetDefense(unit));
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_IsUnitElite::Call(SlicArgList *args)
+{
+	if(args->Count() != 1)
+		return SFN_ERROR_NUM_ARGS;
+	Unit unit;
+	if(!args->GetUnit(0, unit))
+		return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = (unit.IsValid() && unit.IsElite()) ? 1 : 0;
+	return SFN_ERROR_OK;
+}

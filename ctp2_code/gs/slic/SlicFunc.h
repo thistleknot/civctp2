@@ -682,5 +682,8 @@ SLICFUNC(SFR_INT, SetPlayerSpell)
 SLICFUNC(SFR_INT, GetEffectValue)
 SLICFUNC(SFR_INT, AddEffectRule)
 SLICFUNC(SFR_INT, ClearEffectRules)
+SLICFUNC(SFR_INT, GetUnitOffense)
+SLICFUNC(SFR_INT, GetUnitDefense)
+SLICFUNC(SFR_INT, IsUnitElite)
 
 #endif // __SLICFUNC_H__

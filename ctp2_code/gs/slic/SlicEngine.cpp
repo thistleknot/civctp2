@@ -1028,6 +1028,9 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_GetEffectValue);
 	m_functionHash->Add(new Slic_AddEffectRule);
 	m_functionHash->Add(new Slic_ClearEffectRules);
+	m_functionHash->Add(new Slic_GetUnitOffense);
+	m_functionHash->Add(new Slic_GetUnitDefense);
+	m_functionHash->Add(new Slic_IsUnitElite);
 
 }
 
