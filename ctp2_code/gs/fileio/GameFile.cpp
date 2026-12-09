@@ -135,6 +135,9 @@ struct MagicValue
 #define k_NUM_MAGIC_VALUES 23
 #else
 #define k_NUM_MAGIC_VALUES 22
+#define k_NUM_MAGIC_VALUES 20
+#else
+#define k_NUM_MAGIC_VALUES 19
 #endif
 MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 {
@@ -165,6 +168,7 @@ MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 	{ "CTP0069", 69},   // One cell grid per map plane (k_SAVE_VERSION_PLANE_GRIDS)
 	{ "CTP0070", 70},   // One vision grid per map plane (k_SAVE_VERSION_PLANE_VISION)
 	{ "CTP0071", 71}    // Plane coordinates in saved event arguments
+	{ "CTP0068", 68}    // MoM player state (k_SAVE_VERSION_MOM_STATE)
 };
 
 sint32 gamefile_CurrentVersion()

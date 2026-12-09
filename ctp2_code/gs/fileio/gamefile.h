@@ -234,6 +234,8 @@ public:
 	static PointerList<GameMapInfo> *BuildSaveMapList(C3SAVEDIR dir);
 };
 
+#define k_SAVE_VERSION_MOM_STATE 68
+
 extern sint32 g_saveFileVersion;
 // First save version whose MapPoint records carry the plane coordinate.
 // Spec: specs/ctp2-dual-maps.spec.md, DM-ENG-REQ-005.
