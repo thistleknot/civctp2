@@ -1001,8 +1001,15 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_HealUnit);
 
 	// Script-driven targeting
+	// Script-driven targeting & action builtins (ENG-1)
 	m_functionHash->Add(new Slic_BeginTargetMode);
+	m_functionHash->Add(new Slic_BeginTargetModeEx);
+	m_functionHash->Add(new Slic_CancelTargetMode);
 	m_functionHash->Add(new Slic_IsTargetModeActive);
+	m_functionHash->Add(new Slic_TeleportUnit);
+	m_functionHash->Add(new Slic_ChangeTerrain);
+	m_functionHash->Add(new Slic_CreateUnitFull);
+	m_functionHash->Add(new Slic_TransferCity);
 
 }
 
