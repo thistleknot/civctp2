@@ -685,5 +685,8 @@ SLICFUNC(SFR_INT, ClearEffectRules)
 SLICFUNC(SFR_INT, GetUnitOffense)
 SLICFUNC(SFR_INT, GetUnitDefense)
 SLICFUNC(SFR_INT, IsUnitElite)
+SLICFUNC(SFR_INT, ClearUnitBuffs)
+SLICFUNC(SFR_INT, GetUnitHP)
+SLICFUNC(SFR_INT, GetUnitMaxHP)
 
 #endif // __SLICFUNC_H__

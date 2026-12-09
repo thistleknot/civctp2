@@ -132,12 +132,9 @@ struct MagicValue
 };
 
 #if USE_FORMAT_67
+#define k_NUM_MAGIC_VALUES 24
+#else
 #define k_NUM_MAGIC_VALUES 23
-#else
-#define k_NUM_MAGIC_VALUES 22
-#define k_NUM_MAGIC_VALUES 20
-#else
-#define k_NUM_MAGIC_VALUES 19
 #endif
 MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 {

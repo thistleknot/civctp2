@@ -1031,6 +1031,9 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_GetUnitOffense);
 	m_functionHash->Add(new Slic_GetUnitDefense);
 	m_functionHash->Add(new Slic_IsUnitElite);
+	m_functionHash->Add(new Slic_ClearUnitBuffs);
+	m_functionHash->Add(new Slic_GetUnitHP);
+	m_functionHash->Add(new Slic_GetUnitMaxHP);
 
 }
 
