@@ -654,5 +654,9 @@ SLICFUNC(SFR_INT, GetStoredProduction)
 SLICFUNC(SFR_INT, ModifyUnitStat)
 SLICFUNC(SFR_INT, ClearUnitStatModifiers)
 SLICFUNC(SFR_INT, HealUnit)
+// Requirement-vector effect evaluator builtins (ENG-4)
+SLICFUNC(SFR_INT, GetEffectValue)
+SLICFUNC(SFR_INT, AddEffectRule)
+SLICFUNC(SFR_INT, ClearEffectRules)
 
 #endif // __SLICFUNC_H__
