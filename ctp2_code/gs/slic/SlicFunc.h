@@ -678,5 +678,9 @@ SLICFUNC(SFR_INT, GetPlayerRetortMask)
 SLICFUNC(SFR_INT, SetPlayerRetortMask)
 SLICFUNC(SFR_INT, HasPlayerSpell)
 SLICFUNC(SFR_INT, SetPlayerSpell)
+// Requirement-vector effect evaluator builtins (ENG-4)
+SLICFUNC(SFR_INT, GetEffectValue)
+SLICFUNC(SFR_INT, AddEffectRule)
+SLICFUNC(SFR_INT, ClearEffectRules)
 
 #endif // __SLICFUNC_H__
