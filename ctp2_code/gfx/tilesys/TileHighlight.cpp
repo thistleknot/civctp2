@@ -280,6 +280,8 @@ void TiledMap::DrawLegalMove
 			line_segment_count++;
 
 			if ((prevPos != currPos) &&
+				prevPos.z == m_viewPlane &&
+				currPos.z == m_viewPlane &&
 				TileIsVisible(prevPos.x, prevPos.y) &&
 				TileIsVisible(currPos.x, currPos.y)
 			   )

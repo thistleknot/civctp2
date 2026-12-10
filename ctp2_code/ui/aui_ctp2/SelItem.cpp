@@ -515,7 +515,7 @@ void SelectedItem::NextUnmovedUnit(bool isFirst, bool manualNextUnit)
 					selectArmy = p->m_all_armies->Access(i);
 
 					p->m_all_armies->Access(i).GetPos(pos);
-					if(g_director->TileWillBeCompletelyVisible(pos.x, pos.y)) {
+					if(g_tiledMap && pos.z == g_tiledMap->GetViewPlane() && g_director->TileWillBeCompletelyVisible(pos.x, pos.y)) {
 						break;
 					}
 				}
@@ -756,7 +756,7 @@ void SelectedItem::MaybeAutoEndTurn(bool isFirst)
 					{
 						MapPoint pos;
 						p->m_all_cities->Access(i).GetPos(pos);
-						if(!g_director->TileWillBeCompletelyVisible(pos.x, pos.y))
+						if(!g_tiledMap || pos.z != g_tiledMap->GetViewPlane() || !g_director->TileWillBeCompletelyVisible(pos.x, pos.y))
 						{
 							g_director->AddCenterMap(pos);
 						}
@@ -1153,7 +1153,7 @@ void SelectedItem::SetSelectUnit(const Unit& u, bool all, bool isDoubleClick)
 		// Focus on city if option is activated
 		if(IsAutoCenterOn())
 		{
-			if(!g_director->TileWillBeCompletelyVisible(pos.x, pos.y))
+			if(!g_tiledMap || pos.z != g_tiledMap->GetViewPlane() || !g_director->TileWillBeCompletelyVisible(pos.x, pos.y))
 			{
 				g_director->AddCenterMap(pos);
 			}

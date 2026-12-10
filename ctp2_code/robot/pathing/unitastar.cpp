@@ -938,12 +938,18 @@ bool UnitAstar::FindBrokenPath(const MapPoint &start, const MapPoint &dest,
 
 sint32 UnitAstar::GetMaxDir(MapPoint &pos) const
 {
-	if (g_theWorld->GetNumPlanes() >= 2 && CanSpaceLaunch() && CanSpaceLand())
+	if (g_theWorld->GetNumPlanes() >= 2)
 	{
 		MapPoint pairedPos;
 		if (g_theWorld->IsPairedTower(pos, pairedPos))
 		{
-			return PLANE_CROSSING;
+			Cell *srcCell = g_theWorld->GetCell(pos);
+			Cell *dstCell = g_theWorld->GetCell(pairedPos);
+			bool const isPortal = srcCell && dstCell && srcCell->HasPlanePortal() && dstCell->HasPlanePortal();
+			if (isPortal || (CanSpaceLaunch() && CanSpaceLand()))
+			{
+				return PLANE_CROSSING;
+			}
 		}
 	}
 	return SOUTH;

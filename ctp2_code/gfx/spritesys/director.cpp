@@ -388,7 +388,10 @@ protected:
 
 	static void CenterMap(const MapPoint &pos)
 	{
-		if (!g_tiledMap || pos.z != g_tiledMap->GetViewPlane()) return;
+		if (!g_tiledMap) return;
+		if (pos.z != g_tiledMap->GetViewPlane()) {
+			g_tiledMap->SetViewPlane(pos.z);
+		}
 		g_radarMap->CenterMap(pos);
 		g_tiledMap->Refresh();
 		g_tiledMap->InvalidateMap();
