@@ -351,7 +351,14 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 				{
 					Assert(msg->IsAlertBox());
 					MessageData *data = msg->AccessData();
-					if(data->GetNumButtons() <= 2 && data->GetNumButtons() > 0)
+					// Allow ESC to dismiss any alertbox that has a close event,
+					// regardless of button count (was limited to <= 2 buttons).
+					SlicButton *closeBtn = data->GetCloseEvent();
+					if(closeBtn)
+					{
+						closeBtn->Callback();
+					}
+					else if(data->GetNumButtons() > 0)
 					{
 						data->GetButton(0)->Callback();
 					}
@@ -575,6 +582,15 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 			g_tiledMap->GetMouseTilePos(point);
 			g_selected_item->Paradrop(point);
 			return TRUE;
+		}
+		break;
+
+	case KEY_FUNCTION_AUTO_EXPLORE:
+		if(isMyTurn)
+		{
+			Army army;
+			if(g_selected_item->GetSelectedArmy(army) && army.Num() > 0)
+				army->AddOrders(UNIT_ORDER_AUTO_EXPLORE);
 		}
 		break;
 
