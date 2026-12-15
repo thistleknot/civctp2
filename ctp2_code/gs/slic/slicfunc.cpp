@@ -8211,98 +8211,12 @@ SFN_ERROR Slic_TeleportUnit::Call(SlicArgList *args)
 		return SFN_ERROR_OK;
 
 	army->SetPositionAndFixActors(pos);
-// MoM player state SLIC accessors (ENG-2)
-//----------------------------------------------------------------------------
-
-SFN_ERROR Slic_GetPlayerMana::Call(SlicArgList *args)
-{
-	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
-	sint32 player = 0;
-	if(!args->GetPlayer(0, player)) return SFN_ERROR_TYPE_ARGS;
-	m_result.m_int = g_player[player] ? g_player[player]->GetMomState().mana : 0;
-	return SFN_ERROR_OK;
-}
-
-SFN_ERROR Slic_SetPlayerMana::Call(SlicArgList *args)
-{
-	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
-	sint32 player = 0, val = 0;
-	if(!args->GetPlayer(0, player) || !args->GetInt(1, val)) return SFN_ERROR_TYPE_ARGS;
-	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
-	g_player[player]->GetMomState().mana = val < 0 ? 0 : val;
-	m_result.m_int = g_player[player]->GetMomState().mana;
-	return SFN_ERROR_OK;
-}
-
-SFN_ERROR Slic_AddPlayerMana::Call(SlicArgList *args)
-{
-	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
-	sint32 player = 0, delta = 0;
-	if(!args->GetPlayer(0, player) || !args->GetInt(1, delta)) return SFN_ERROR_TYPE_ARGS;
-	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
-	sint32 next = g_player[player]->GetMomState().mana + delta;
-	g_player[player]->GetMomState().mana = next < 0 ? 0 : next;
-	m_result.m_int = g_player[player]->GetMomState().mana;
-	return SFN_ERROR_OK;
-}
-
-SFN_ERROR Slic_GetPlayerSkill::Call(SlicArgList *args)
-{
-	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
-	sint32 player = 0;
-	if(!args->GetPlayer(0, player)) return SFN_ERROR_TYPE_ARGS;
-	m_result.m_int = g_player[player] ? g_player[player]->GetMomState().skill : 0;
-	return SFN_ERROR_OK;
-}
-
-SFN_ERROR Slic_SetPlayerSkill::Call(SlicArgList *args)
-{
-	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
-	sint32 player = 0, val = 0;
-	if(!args->GetPlayer(0, player) || !args->GetInt(1, val)) return SFN_ERROR_TYPE_ARGS;
-	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
-	g_player[player]->GetMomState().skill = val < 0 ? 0 : val;
-	m_result.m_int = g_player[player]->GetMomState().skill;
-	return SFN_ERROR_OK;
-}
-
-SFN_ERROR Slic_GetPlayerPowerAlloc::Call(SlicArgList *args)
-{
-	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
-	sint32 player = 0, channel = 0;
-	if(!args->GetPlayer(0, player) || !args->GetInt(1, channel)) return SFN_ERROR_TYPE_ARGS;
-	m_result.m_int = 0;
-	if(!g_player[player]) return SFN_ERROR_OK;
-	const mom_player_state &st = g_player[player]->GetMomState();
-	if(channel == 0) m_result.m_int = st.power_magic;
-	else if(channel == 1) m_result.m_int = st.power_research;
-	else if(channel == 2) m_result.m_int = st.power_skill;
-	return SFN_ERROR_OK;
-}
-
-SFN_ERROR Slic_SetPlayerPowerAlloc::Call(SlicArgList *args)
-{
-	if(args->Count() != 4) return SFN_ERROR_NUM_ARGS;
-	sint32 player = 0, magic = 0, research = 0, skill = 0;
-	if(!args->GetPlayer(0, player) || !args->GetInt(1, magic) ||
-	   !args->GetInt(2, research) || !args->GetInt(3, skill))
-		return SFN_ERROR_TYPE_ARGS;
-	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
-	mom_player_state &st = g_player[player]->GetMomState();
-	st.power_magic    = magic < 0 ? 0 : magic;
-	st.power_research = research < 0 ? 0 : research;
-	st.power_skill    = skill < 0 ? 0 : skill;
 	m_result.m_int = 1;
 	return SFN_ERROR_OK;
 }
 
 // ChangeTerrain(location, terrain_type [, radius]) -> 1 on success, 0 on failure
 SFN_ERROR Slic_ChangeTerrain::Call(SlicArgList *args)
-// Requirement-vector effect evaluator SLIC builtins (ENG-4)
-//----------------------------------------------------------------------------
-
-// GetEffectValue(player, effect_name [, city]) -> int
-SFN_ERROR Slic_GetEffectValue::Call(SlicArgList *args)
 {
 	if(args->Count() < 2 || args->Count() > 3)
 		return SFN_ERROR_NUM_ARGS;
@@ -8420,6 +8334,19 @@ SFN_ERROR Slic_TransferCity::Call(SlicArgList *args)
 		return SFN_ERROR_OK;
 
 	g_player[oldOwner]->GiveCity(newOwner, city);
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+// Requirement-vector effect evaluator SLIC builtins (ENG-4)
+//----------------------------------------------------------------------------
+
+// GetEffectValue(player, effect_name [, city]) -> int
+SFN_ERROR Slic_GetEffectValue::Call(SlicArgList *args)
+{
+	if(args->Count() < 2 || args->Count() > 3)
+		return SFN_ERROR_NUM_ARGS;
+
 	sint32 player = 0;
 	if(!args->GetPlayer(0, player))
 		return SFN_ERROR_TYPE_ARGS;
@@ -8475,6 +8402,94 @@ SFN_ERROR Slic_ClearEffectRules::Call(SlicArgList *args)
 
 	ReqEffectEvaluator::Instance().Clear();
 	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+// MoM player state SLIC accessors (ENG-2)
+//----------------------------------------------------------------------------
+
+SFN_ERROR Slic_GetPlayerMana::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0;
+	if(!args->GetPlayer(0, player)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = g_player[player] ? g_player[player]->GetMomState().mana : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerMana::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, val = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, val)) return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	g_player[player]->GetMomState().mana = val < 0 ? 0 : val;
+	m_result.m_int = g_player[player]->GetMomState().mana;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_AddPlayerMana::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, delta = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, delta)) return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	sint32 next = g_player[player]->GetMomState().mana + delta;
+	g_player[player]->GetMomState().mana = next < 0 ? 0 : next;
+	m_result.m_int = g_player[player]->GetMomState().mana;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetPlayerSkill::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0;
+	if(!args->GetPlayer(0, player)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = g_player[player] ? g_player[player]->GetMomState().skill : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerSkill::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, val = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, val)) return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	g_player[player]->GetMomState().skill = val < 0 ? 0 : val;
+	m_result.m_int = g_player[player]->GetMomState().skill;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetPlayerPowerAlloc::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, channel = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, channel)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = 0;
+	if(!g_player[player]) return SFN_ERROR_OK;
+	const mom_player_state &st = g_player[player]->GetMomState();
+	if(channel == 0) m_result.m_int = st.power_magic;
+	else if(channel == 1) m_result.m_int = st.power_research;
+	else if(channel == 2) m_result.m_int = st.power_skill;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetPlayerPowerAlloc::Call(SlicArgList *args)
+{
+	if(args->Count() != 4) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, magic = 0, research = 0, skill = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, magic) ||
+	   !args->GetInt(2, research) || !args->GetInt(3, skill))
+		return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	mom_player_state &st = g_player[player]->GetMomState();
+	st.power_magic    = magic < 0 ? 0 : magic;
+	st.power_research = research < 0 ? 0 : research;
+	st.power_skill    = skill < 0 ? 0 : skill;
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
 SFN_ERROR Slic_GetPlayerBookRank::Call(SlicArgList *args)
 {
 	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
