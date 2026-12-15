@@ -1000,7 +1000,16 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_ModifyUnitStat);
 	m_functionHash->Add(new Slic_ClearUnitStatModifiers);
 	m_functionHash->Add(new Slic_HealUnit);
-
+	// Script-driven targeting
+	m_functionHash->Add(new Slic_BeginTargetMode);
+	m_functionHash->Add(new Slic_IsTargetModeActive);
+Slic_BeginTargetModeEx);
+	m_functionHash->Add(new Slic_CancelTargetMode);
+	m_functionHash->Add(new Slic_IsTargetModeActive);
+	m_functionHash->Add(new Slic_TeleportUnit);
+	m_functionHash->Add(new Slic_ChangeTerrain);
+	m_functionHash->Add(new Slic_CreateUnitFull);
+	m_functionHash->Add(new Slic_TransferCity);
 
 }
 
