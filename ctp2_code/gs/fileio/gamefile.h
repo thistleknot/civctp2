@@ -250,6 +250,9 @@ extern sint32 g_saveFileVersion;
 // Event argument positions carry a valid plane from this save version.
 #define k_SAVE_VERSION_EVENT_PLANE 71
 
+// First save version whose Player records carry MoM state.
+#define k_SAVE_VERSION_MOM_STATE 72
+
 // Files written with USE_FORMAT_67 store sprite and unit database indices as 32-bit
 // values. Version 67 files are always of that kind; later versions only when this
 // build writes that format.

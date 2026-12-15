@@ -123,7 +123,7 @@ extern sint32                       g_isGridOn;
 extern ProgressWindow *             g_theProgressWindow;
 extern PointerList<Player> *        g_deadPlayer;
 
-#define k_GAME_MAGIC_VALUE		"CTP0071"
+#define k_GAME_MAGIC_VALUE		"CTP0072"
 
 struct MagicValue
 {
@@ -132,9 +132,9 @@ struct MagicValue
 };
 
 #if USE_FORMAT_67
-#define k_NUM_MAGIC_VALUES 23
+#define k_NUM_MAGIC_VALUES 24
 #else
-#define k_NUM_MAGIC_VALUES 22
+#define k_NUM_MAGIC_VALUES 23
 #endif
 MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 {
@@ -164,7 +164,8 @@ MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 	{ "CTP0068", 68},   // Map plane coordinate
 	{ "CTP0069", 69},   // One cell grid per map plane (k_SAVE_VERSION_PLANE_GRIDS)
 	{ "CTP0070", 70},   // One vision grid per map plane (k_SAVE_VERSION_PLANE_VISION)
-	{ "CTP0071", 71}    // Plane coordinates in saved event arguments
+	{ "CTP0071", 71},   // Plane coordinates in saved event arguments
+	{ "CTP0072", 72}    // MoM player state (k_SAVE_VERSION_MOM_STATE)
 };
 
 sint32 gamefile_CurrentVersion()
