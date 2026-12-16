@@ -690,43 +690,55 @@ sint16 GaiaController::NumWondersBuilt() const
 	return m_numWondersBuilt;
 }
 
+static const EndGameObjectRecord *GetEndgameRec(sint32 idx)
+{
+	if (idx < 0 || !g_theEndGameObjectDB)
+		return NULL;
+	return g_theEndGameObjectDB->Get(idx);
+}
+
 sint16 GaiaController::NumSatellitesRequired() const
 {
+	const EndGameObjectRecord *rec = GetEndgameRec(sm_satelliteEndgameIndex);
+	if (!rec) return 0;
 	sint32 value = 0;
-	g_theEndGameObjectDB->Get(sm_satelliteEndgameIndex)->GetMinNeeded(value);
-
+	rec->GetMinNeeded(value);
 	return (sint16) value;
 }
 
 sint16 GaiaController::MaxSatellitesAllowed() const
 {
+	const EndGameObjectRecord *rec = GetEndgameRec(sm_satelliteEndgameIndex);
+	if (!rec) return 0;
 	sint32 value = 0;
-	g_theEndGameObjectDB->Get(sm_satelliteEndgameIndex)->GetMaxNeeded(value);
-
+	rec->GetMaxNeeded(value);
 	return (sint16) value;
 }
 
 sint16 GaiaController::NumMainframesRequired() const
 {
+	const EndGameObjectRecord *rec = GetEndgameRec(sm_mainframeEndgameIndex);
+	if (!rec) return 0;
 	sint32 value = 0;
-	g_theEndGameObjectDB->Get(sm_mainframeEndgameIndex)->GetMinNeeded(value);
-
+	rec->GetMinNeeded(value);
 	return (sint16) value;
 }
 
 sint16 GaiaController::NumTowersRequired() const
 {
+	const EndGameObjectRecord *rec = GetEndgameRec(sm_towerEndgameIndex);
+	if (!rec) return 0;
 	sint32 value = 0;
-	g_theEndGameObjectDB->Get(sm_towerEndgameIndex)->GetMinNeeded(value);
-
+	rec->GetMinNeeded(value);
 	return (sint16) value;
 }
 
 double GaiaController::TowerCoverageRequired() const
 {
+	const EndGameObjectRecord *rec = GetEndgameRec(sm_towerEndgameIndex);
+	if (!rec) return 0.0;
 	double value = 0;
-	g_theEndGameObjectDB->Get(sm_towerEndgameIndex)->GetMinCoverage(value);
-
+	rec->GetMinCoverage(value);
 	return value;
 }
 
@@ -797,6 +809,11 @@ const Bit_Table & GaiaController::GetCoverage() const
 
 bool GaiaController::CanStartCountdown() const
 {
+	if (!GetEndgameRec(sm_towerEndgameIndex) ||
+	    !GetEndgameRec(sm_satelliteEndgameIndex) ||
+	    !GetEndgameRec(sm_mainframeEndgameIndex))
+		return false;
+
 	if (GetTowerCoverage() < TowerCoverageRequired())
 		return false;
 
