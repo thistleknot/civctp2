@@ -101,6 +101,7 @@
 #include "workwin.h"
 
 #include "SlicEngine.h"
+#include "SlicObject.h"
 #include "ScriptTargetMode.h"
 
 #include "segmentlist.h"
@@ -441,6 +442,19 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	if (!g_civApp->IsGameLoaded())
 	{
 		return TRUE;
+	}
+
+	// MoM: interactive SLIC hotkey. Fire MagicMenu directly when defined.
+	if (static_cast<char>(wParam) == 'j' && g_slicEngine && g_selected_item)
+	{
+		if (g_slicEngine->GetSegment("MagicMenu"))
+		{
+			SlicObject *so = new SlicObject("MagicMenu");
+			so->AddRecipient(g_selected_item->GetVisiblePlayer());
+			so->AddPlayer(g_selected_item->GetVisiblePlayer());
+			g_slicEngine->Execute(so);
+			return 0;
+		}
 	}
 
 	KEY_FUNCTION	kf = theKeyMap->get_function(static_cast<uint32>(wParam));
