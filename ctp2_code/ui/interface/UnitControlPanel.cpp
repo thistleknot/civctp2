@@ -321,7 +321,8 @@ void UnitControlPanel::UpdateSingleSelectionDisplay()
 		} else {
 			unit.m_id = army[0].m_id;
 		}
-		if (unit.IsValid())
+		const UnitRecord *unitRec = (unit.IsValid() && g_theUnitDB) ? unit.GetDBRec() : NULL;
+		if (unit.IsValid() && unitRec)
 		{
 			movement = unit.GetMovementPoints();
 			health = unit.GetHP();
@@ -330,11 +331,11 @@ void UnitControlPanel::UpdateSingleSelectionDisplay()
 				fuel = -1;
 				maxFuel = -1;
 			}
-			cargo = unit.GetDBRec()->HasCargoData() ? unit->GetNumCarried() : -1;
+			cargo = unitRec->HasCargoData() ? unit->GetNumCarried() : -1;
 		}
 	}
 
-	m_unitListLabel->SetText(unit.IsValid() ? unit.GetDisplayName().c_str() : "");
+	m_unitListLabel->SetText((unit.IsValid() && g_theUnitDB && unit.GetDBRec()) ? unit.GetDisplayName().c_str() : "");
 
 	if ((m_curSingleArmy.m_id == army.m_id)
 		&& (m_curSingleUnit.m_id == unit.m_id)

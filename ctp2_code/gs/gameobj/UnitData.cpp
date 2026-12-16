@@ -5804,11 +5804,13 @@ void UnitData::SetPatrolling(bool patrolling)
 
 double UnitData::GetHP() const
 {
-	if(GetDBRec()->GetIsSpecialForces() || Flag(k_UDF_IS_PROFESSIONAL)) {
+	const UnitRecord *rec = GetDBRec();
+	if((rec && rec->GetIsSpecialForces()) || Flag(k_UDF_IS_PROFESSIONAL)) {
 		return m_hp;
-	} else {
+	} else if (g_player && g_player[m_owner] && g_player[m_owner]->m_readiness) {
 		return m_hp * g_player[m_owner]->m_readiness->GetHPModifier();
 	}
+	return m_hp;
 }
 
 void UnitData::RecalculateResources()
@@ -6564,6 +6566,9 @@ double UnitData::CalculateTotalMovePoints() const
 
 const UnitRecord * UnitData::GetDBRec(void) const
 {
+	if(!g_theUnitDB)
+		return NULL;
+
 	if(g_player
 	&& g_player[m_owner]
 	){
