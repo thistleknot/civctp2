@@ -3172,7 +3172,7 @@ sint32 SlicEngine::CallMod(MOD_FUNC modFunc, sint32 def, ...)
 				break;
 			case ST_PLAYER:
 				val = va_arg(vl, sint32);
-				sym = new SlicSymbolData(SLIC_SYM_PLAYER);
+				sym = new SlicSymbolData(SLIC_SYM_IVAR);
 				sym->SetIntValue(val);
 				slicArgs->AddArg(SA_TYPE_INT_VAR, sym);
 				break;
@@ -3227,7 +3227,7 @@ sint32 SlicEngine::CallExcludeFunc(const MBCHAR *name, sint32 type, sint32 playe
 	sym->SetIntValue(type);
 	slicArgs->AddArg(SA_TYPE_INT_VAR, sym);
 
-	sym = new SlicSymbolData(SLIC_SYM_PLAYER);
+	sym = new SlicSymbolData(SLIC_SYM_IVAR);
 	sym->SetIntValue(player);
 	slicArgs->AddArg(SA_TYPE_INT_VAR, sym);
 

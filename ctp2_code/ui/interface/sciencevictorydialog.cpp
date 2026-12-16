@@ -347,14 +347,16 @@ void ScienceVictoryDialog::UpdateConstructionList(
 
 		Unit city = cityList->Get(cityIndex);
 
-		if(city.HaveImprovement(GaiaController::GetMainframeBuildingIndex())) {
+		if(GaiaController::GetMainframeBuildingIndex() >= 0 &&
+			city.HaveImprovement(GaiaController::GetMainframeBuildingIndex())) {
 			m_mainframeList->AddItem(CreateMainframeItem(city, -1));
 			continue;
 		}
 
 		BuildQueue *buildQueue = city.GetCityData()->GetBuildQueue();
 
-		if(buildQueue->GetLen() &&
+		if(GaiaController::GetMainframeBuildingIndex() >= 0 &&
+			buildQueue->GetLen() &&
 			(buildQueue->GetHead()->m_category == k_GAME_OBJ_TYPE_IMPROVEMENT) &&
 			(buildQueue->GetHead()->m_type ==
 			GaiaController::GetMainframeBuildingIndex())) {
@@ -426,10 +428,14 @@ AUI_ERRCODE ScienceVictoryDialog::StatusBarActionCallback(ctp2_Static *control,
 	const GaiaController *gaiaController =
 		static_cast<const GaiaController *>(cookie.m_voidPtr);
 
-	double percentComplete =
-		static_cast<double>(gaiaController->TotalCountdownTurns() -
-		gaiaController->TurnsToComplete()) /
-		static_cast<double>(gaiaController->TotalCountdownTurns());
+	sint32 totalTurns = gaiaController->TotalCountdownTurns();
+	double percentComplete = 0.0;
+	if(totalTurns > 0) {
+		percentComplete =
+			static_cast<double>(totalTurns -
+			gaiaController->TurnsToComplete()) /
+			static_cast<double>(totalTurns);
+	}
 
 
 	if(percentComplete < 0.001)
@@ -471,10 +477,9 @@ sint32 ScienceVictoryDialog::CompareMainframeCities(ctp2_ListItem *item1,
 	Assert(city1.IsValid());
 	Assert(city2.IsValid());
 
-	bool mainframe1 = (city1.HaveImprovement(
-		GaiaController::GetMainframeBuildingIndex()) == TRUE);
-	bool mainframe2 = (city2.HaveImprovement(
-		GaiaController::GetMainframeBuildingIndex()) == TRUE);
+	sint32 mainframeIdx = GaiaController::GetMainframeBuildingIndex();
+	bool mainframe1 = (mainframeIdx >= 0) && (city1.HaveImprovement(mainframeIdx) == TRUE);
+	bool mainframe2 = (mainframeIdx >= 0) && (city2.HaveImprovement(mainframeIdx) == TRUE);
 
 
 	if(mainframe1 != mainframe2)
@@ -540,25 +545,30 @@ void ScienceVictoryDialog::BuildButtonActionCallback(aui_Control *control,
 	UnitDynamicArray *cityList =
 		g_player[g_selected_item->GetVisiblePlayer()]->GetAllCitiesList();
 
+	sint32 mainframeIdx = GaiaController::GetMainframeBuildingIndex();
 	sint32 cityIndex;
-	for(cityIndex = 0; cityIndex < cityList->Num(); cityIndex++) {
+	if(mainframeIdx >= 0) {
+		for(cityIndex = 0; cityIndex < cityList->Num(); cityIndex++) {
 
-		Unit city = cityList->Get(cityIndex);
+			Unit city = cityList->Get(cityIndex);
 
-		if(!city.HaveImprovement(GaiaController::GetMainframeBuildingIndex())) {
-			EditQueue::Display(city);
-			return;
+			if(!city.HaveImprovement(mainframeIdx)) {
+				EditQueue::Display(city);
+				return;
+			}
 		}
 	}
 
+	sint32 satelliteIdx = GaiaController::GetSatelliteBuildingIndex();
+	if(satelliteIdx >= 0) {
+		for(cityIndex = 0; cityIndex < cityList->Num(); cityIndex++) {
 
-	for(cityIndex = 0; cityIndex < cityList->Num(); cityIndex++) {
+			Unit city = cityList->Get(cityIndex);
 
-		Unit city = cityList->Get(cityIndex);
-
-		if(!city.HaveImprovement(GaiaController::GetSatelliteBuildingIndex())) {
-			EditQueue::Display(city);
-			return;
+			if(!city.HaveImprovement(satelliteIdx)) {
+				EditQueue::Display(city);
+				return;
+			}
 		}
 	}
 

@@ -133,6 +133,8 @@ class GaiaController {
 	static sint32 sm_towerTileImpIndex;
 	static sint32 sm_satelliteBuildingIndex;
 	static sint32 sm_mainframeBuildingIndex;
+	static sint32 sm_totalCountdownTurns;
+	static sint32 sm_optimalTowerDistance;
 
 	sint32 ScoreTowerPosition(MapPoint & pos, const MapPoint empire_center, MapPoint_List & towers, sint32 radius) const;
 

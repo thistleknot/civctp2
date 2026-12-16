@@ -58,12 +58,14 @@
 uint64 GaiaController::sm_endgameImprovements = 0x0;
 uint64 GaiaController::sm_endgameBuildings = 0x0;
 uint64 GaiaController::sm_endgameWonders = 0x0;
-sint32 GaiaController::sm_towerEndgameIndex = 0x0;
-sint32 GaiaController::sm_satelliteEndgameIndex = 0x0;
-sint32 GaiaController::sm_mainframeEndgameIndex = 0x0;
-sint32 GaiaController::sm_towerTileImpIndex = 0x0;
-sint32 GaiaController::sm_satelliteBuildingIndex = 0x0;
-sint32 GaiaController::sm_mainframeBuildingIndex = 0x0;
+sint32 GaiaController::sm_towerEndgameIndex = -1;
+sint32 GaiaController::sm_satelliteEndgameIndex = -1;
+sint32 GaiaController::sm_mainframeEndgameIndex = -1;
+sint32 GaiaController::sm_towerTileImpIndex = -1;
+sint32 GaiaController::sm_satelliteBuildingIndex = -1;
+sint32 GaiaController::sm_mainframeBuildingIndex = -1;
+sint32 GaiaController::sm_totalCountdownTurns = -1;
+sint32 GaiaController::sm_optimalTowerDistance = -1;
 
 GaiaController::GaiaController(const PLAYER_INDEX player)
 {
@@ -104,67 +106,94 @@ void GaiaController::InitializeStatics()
 	const BuildingRecord *building_rec;
 	const WonderRecord *wonder_rec;
 
+	sm_towerEndgameIndex = -1;
+	sm_satelliteEndgameIndex = -1;
+	sm_mainframeEndgameIndex = -1;
+	sm_towerTileImpIndex = -1;
+	sm_satelliteBuildingIndex = -1;
+	sm_mainframeBuildingIndex = -1;
+	sm_totalCountdownTurns = -1;
+	sm_optimalTowerDistance = -1;
+	sm_endgameImprovements = 0x0;
+	sm_endgameBuildings = 0x0;
+	sm_endgameWonders = 0x0;
+
+	if (!g_theEndGameObjectDB)
+		return;
+
 	sm_towerEndgameIndex =
 		g_theEndGameObjectDB->FindRecordNameIndex("ENDGAME_PROCESSING_TOWER");
 
-	Assert(sm_towerEndgameIndex >= 0);
 	if (sm_towerEndgameIndex >= 0 && g_theEndGameObjectDB->Get(sm_towerEndgameIndex))
 	{
 		terr_rec = g_theEndGameObjectDB->Get(sm_towerEndgameIndex)->
 			GetTerrainImprovementPtr();
-		sm_towerTileImpIndex = terr_rec->GetIndex();
+		if (terr_rec)
+			sm_towerTileImpIndex = terr_rec->GetIndex();
 	}
 
 	sm_satelliteEndgameIndex =
 		g_theEndGameObjectDB->FindRecordNameIndex("ENDGAME_POWER_SATELLITE");
 
-	Assert(sm_satelliteEndgameIndex >= 0);
 	if (sm_satelliteEndgameIndex >= 0 && g_theEndGameObjectDB->Get(sm_satelliteEndgameIndex))
 	{
 		building_rec = g_theEndGameObjectDB->Get(sm_satelliteEndgameIndex)->
 			GetBuildingPtr();
-		sm_satelliteBuildingIndex = building_rec->GetIndex();
+		if (building_rec)
+			sm_satelliteBuildingIndex = building_rec->GetIndex();
 	}
 
 	sm_mainframeEndgameIndex =
 		g_theEndGameObjectDB->FindRecordNameIndex("ENDGAME_GAIA_COMPUTER");
 
-	Assert(sm_mainframeEndgameIndex >= 0);
 	if (sm_mainframeEndgameIndex >= 0 && g_theEndGameObjectDB->Get(sm_mainframeEndgameIndex))
 	{
 		building_rec = g_theEndGameObjectDB->Get(sm_mainframeEndgameIndex)->
 			GetBuildingPtr();
-		sm_mainframeBuildingIndex = building_rec->GetIndex();
+		if (building_rec)
+			sm_mainframeBuildingIndex = building_rec->GetIndex();
 	}
-
-	sm_endgameImprovements = 0x0;
-	sm_endgameBuildings = 0x0;
-	sm_endgameWonders = 0x0;
 
 	sint32 type;
 	for (sint32 i = 0; i < g_theEndGameObjectDB->NumRecords(); i++)
+	{
+		const EndGameObjectRecord *rec = g_theEndGameObjectDB->Get(i);
+		if (!rec)
+			continue;
+
+		if (rec->HasTerrainImprovement())
 		{
-			if (g_theEndGameObjectDB->Get(i)->HasTerrainImprovement())
-				{
-					terr_rec = g_theEndGameObjectDB->Get(i)->GetTerrainImprovementPtr();
-					type = terr_rec->GetIndex();
+			terr_rec = rec->GetTerrainImprovementPtr();
+			if (terr_rec)
+			{
+				type = terr_rec->GetIndex();
+				if (type >= 0 && type < 64)
 					sm_endgameImprovements |= uint64((uint64)1 << (uint64)type);
-				}
-
-			if (g_theEndGameObjectDB->Get(i)->HasBuilding())
-				{
-					building_rec = g_theEndGameObjectDB->Get(i)->GetBuildingPtr();
-					type = building_rec->GetIndex();
-					sm_endgameBuildings |= uint64((uint64)1 << (uint64)type);
-				}
-
-			if (g_theEndGameObjectDB->Get(i)->HasWonder())
-				{
-					wonder_rec = g_theEndGameObjectDB->Get(i)->GetWonderPtr();
-					type = wonder_rec->GetIndex();
-					sm_endgameWonders |= uint64((uint64)1 << (uint64)type);
-				}
+			}
 		}
+
+		if (rec->HasBuilding())
+		{
+			building_rec = rec->GetBuildingPtr();
+			if (building_rec)
+			{
+				type = building_rec->GetIndex();
+				if (type >= 0 && type < 64)
+					sm_endgameBuildings |= uint64((uint64)1 << (uint64)type);
+			}
+		}
+
+		if (rec->HasWonder())
+		{
+			wonder_rec = rec->GetWonderPtr();
+			if (wonder_rec)
+			{
+				type = wonder_rec->GetIndex();
+				if (type >= 0 && type < 64)
+					sm_endgameWonders |= uint64((uint64)1 << (uint64)type);
+			}
+		}
+	}
 }
 
 void GaiaController::Initialize()
@@ -744,38 +773,35 @@ double GaiaController::TowerCoverageRequired() const
 
 sint16 GaiaController::GetTowerRadius() const
 {
-	Assert(sm_towerEndgameIndex >= 0);
-	const EndGameObjectRecord *tower_rec =
-		g_theEndGameObjectDB->Get(sm_towerEndgameIndex);
-	Assert(sm_satelliteEndgameIndex >= 0);
-	const EndGameObjectRecord *satellite_rec =
-		g_theEndGameObjectDB->Get(sm_satelliteEndgameIndex);
+	const EndGameObjectRecord *tower_rec = GetEndgameRec(sm_towerEndgameIndex);
+	const EndGameObjectRecord *satellite_rec = GetEndgameRec(sm_satelliteEndgameIndex);
+	if (!tower_rec || !satellite_rec)
+		return 0;
 
 	sint32 min_radius = 0;
 	tower_rec->GetMinRadius(min_radius);
 
 	sint32 max_radius = 0;
 	tower_rec->GetMaxRadius(max_radius);
-	Assert(max_radius);
 
 	sint32 min_satellites = 0;
 	satellite_rec->GetMinNeeded(min_satellites);
 
 	sint32 max_satellites = 0;
 	satellite_rec->GetMaxNeeded(max_satellites);
-	Assert(max_satellites);
 
 	sint16 add_radius = 0;
 	if ( (m_numSatellites > min_satellites) &&
+		 (max_satellites > min_satellites) &&
 		 (max_radius > min_radius) )
-		{
-			double ratio = ((double)(m_numSatellites - min_satellites) /
-							(max_satellites - min_satellites));
-			if (ratio > 1.0)
-				add_radius = (sint16) (max_radius - min_radius);
-			else
-				add_radius = (sint16) ceil(ratio * (double) (max_radius - min_radius));
-		}
+	{
+		double ratio = ((double)(m_numSatellites - min_satellites) /
+						(max_satellites - min_satellites));
+		if (ratio > 1.0)
+			add_radius = (sint16) (max_radius - min_radius);
+		else
+			add_radius = (sint16) ceil(ratio * (double) (max_radius - min_radius));
+	}
 
 	return ((sint16) min_radius + add_radius);
 }
@@ -809,7 +835,8 @@ const Bit_Table & GaiaController::GetCoverage() const
 
 bool GaiaController::CanStartCountdown() const
 {
-	if (!GetEndgameRec(sm_towerEndgameIndex) ||
+	if (!g_theEndGameObjectDB ||
+	    !GetEndgameRec(sm_towerEndgameIndex) ||
 	    !GetEndgameRec(sm_satelliteEndgameIndex) ||
 	    !GetEndgameRec(sm_mainframeEndgameIndex))
 		return false;
@@ -831,26 +858,36 @@ bool GaiaController::CanStartCountdown() const
 
 bool GaiaController::HasReqTowerCoverage() const
 {
+	if (!GetEndgameRec(sm_towerEndgameIndex))
+		return false;
 	return GetTowerCoverage() >= TowerCoverageRequired();
 }
 
 bool GaiaController::HasMinTowersBuilt() const
 {
+	if (!GetEndgameRec(sm_towerEndgameIndex))
+		return false;
 	return NumTowersBuilt() >= NumTowersRequired();
 }
 
 bool GaiaController::HasMinCoresBuilt() const
 {
+	if (!GetEndgameRec(sm_mainframeEndgameIndex))
+		return false;
 	return NumMainframesBuilt() >= NumMainframesRequired();
 }
 
 bool GaiaController::HasMinSatsBuilt() const
 {
+	if (!GetEndgameRec(sm_satelliteEndgameIndex))
+		return false;
 	return NumSatellitesLaunched() >= NumSatellitesRequired();
 }
 
 bool GaiaController::HasMaxSatsBuilt() const
 {
+	if (!GetEndgameRec(sm_satelliteEndgameIndex))
+		return false;
 	return NumSatellitesLaunched() >= MaxSatellitesAllowed();
 }
 
@@ -877,23 +914,24 @@ bool GaiaController::StartCountdown()
 
 sint32 GaiaController::TotalCountdownTurns() const
 {
-	static sint32 max_turns_to_activate = -1;
 	sint32 turns;
-	if(max_turns_to_activate == -1)
+	if(sm_totalCountdownTurns == -1 && g_theEndGameObjectDB)
 	{
+		sm_totalCountdownTurns = 0;
 		for(sint32 i = 0; i < g_theEndGameObjectDB->NumRecords(); i++)
 		{
-			if(g_theEndGameObjectDB->Get(i)->GetTurnsToActivate(turns))
+			const EndGameObjectRecord *rec = g_theEndGameObjectDB->Get(i);
+			if(rec && rec->GetTurnsToActivate(turns))
 			{
-				if(turns > max_turns_to_activate)
+				if(turns > sm_totalCountdownTurns)
 				{
-					max_turns_to_activate = turns;
+					sm_totalCountdownTurns = turns;
 				}
 			}
 		}
 	}
 
-	return(max_turns_to_activate);
+	return (sm_totalCountdownTurns > 0) ? sm_totalCountdownTurns : 0;
 }
 
 sint16 GaiaController::TurnsToComplete() const
@@ -914,36 +952,45 @@ bool GaiaController::GaiaControllerTileImp(const sint32 type) const
 
 bool GaiaController::CanBuildTowers(const bool & check_pw) const
 {
+	if (!g_theTerrainImprovementDB || sm_towerTileImpIndex < 0 ||
+	    sm_towerTileImpIndex >= g_theTerrainImprovementDB->NumRecords())
+		return false;
+
 	const TerrainImprovementRecord *rec =
 		g_theTerrainImprovementDB->Get(sm_towerTileImpIndex);
+	if (!rec)
+		return false;
 
 	return terrainutil_CanPlayerBuild(rec, m_playerId, check_pw);
 }
 
 sint32 GaiaController::ScoreTowerPosition(MapPoint & pos, const MapPoint empire_center, MapPoint_List & towers, sint32 radius) const
 {
-	static sint32 optimal_distance = -1;
-	if (optimal_distance < 0)
+	if (sm_optimalTowerDistance < 0)
 	{
-		const EndGameObjectRecord *tower_rec =
-			g_theEndGameObjectDB->Get(sm_towerEndgameIndex);
-		Assert(tower_rec);
-
-		sint32 min_radius = 0;
-		tower_rec->GetMinRadius(min_radius);
-
-		sint32 max_radius = 0;
-		tower_rec->GetMaxRadius(max_radius);
-
-		if (max_radius != 0)
+		const EndGameObjectRecord *tower_rec = GetEndgameRec(sm_towerEndgameIndex);
+		if (!tower_rec)
 		{
-			optimal_distance =
-				(sint32) floor(1.75 * (float) min_radius + ((float)(max_radius - min_radius) / 2.0));
-
-			optimal_distance *= optimal_distance;
+			sm_optimalTowerDistance = 1;
 		}
 		else
-			optimal_distance = 1;
+		{
+			sint32 min_radius = 0;
+			tower_rec->GetMinRadius(min_radius);
+
+			sint32 max_radius = 0;
+			tower_rec->GetMaxRadius(max_radius);
+
+			if (max_radius != 0)
+			{
+				sm_optimalTowerDistance =
+					(sint32) floor(1.75 * (float) min_radius + ((float)(max_radius - min_radius) / 2.0));
+
+				sm_optimalTowerDistance *= sm_optimalTowerDistance;
+			}
+			else
+				sm_optimalTowerDistance = 1;
+		}
 	}
 
 	sint32 empire_distance =
@@ -952,15 +999,15 @@ sint32 GaiaController::ScoreTowerPosition(MapPoint & pos, const MapPoint empire_
 	MapPoint_List::const_iterator tower_iter;
 	sint32 tmp_distance;
 	sint32 tmp_score;
-	sint32 min_score = optimal_distance;
+	sint32 min_score = sm_optimalTowerDistance;
 	for (tower_iter = towers.begin(); tower_iter != towers.end(); tower_iter++)
 	{
 		tmp_distance = MapPoint::GetSquaredDistance(pos, *tower_iter);
-		tmp_score = optimal_distance;
-		if (tmp_distance <= optimal_distance)
-			tmp_score -= (optimal_distance - tmp_distance);
+		tmp_score = sm_optimalTowerDistance;
+		if (tmp_distance <= sm_optimalTowerDistance)
+			tmp_score -= (sm_optimalTowerDistance - tmp_distance);
 		else
-			tmp_score -= ((tmp_distance - optimal_distance)/2 > optimal_distance ? 0 : (tmp_distance - optimal_distance)/2);
+			tmp_score -= ((tmp_distance - sm_optimalTowerDistance)/2 > sm_optimalTowerDistance ? 0 : (tmp_distance - sm_optimalTowerDistance)/2);
 		if (tmp_score < min_score)
 		{
 			min_score = tmp_score;
@@ -970,7 +1017,7 @@ sint32 GaiaController::ScoreTowerPosition(MapPoint & pos, const MapPoint empire_
 	sint32 max_distance = (g_theWorld->GetHeight() * g_theWorld->GetWidth()) *
 		(g_theWorld->GetHeight() * g_theWorld->GetWidth());
 	min_score += static_cast<sint32>
-		((optimal_distance/10) * (1.0 - ((float) empire_distance / (float) max_distance)));
+		((sm_optimalTowerDistance/10) * (1.0 - ((float) empire_distance / (float) max_distance)));
 
 	return min_score;
 }
@@ -1022,6 +1069,9 @@ sint32 GaiaController::AddsCoverage(const MapPoint & pos, sint32 radius) const
 
 void GaiaController::ComputeTowerCandidates(Scored_MapPoint_List & candidates) const
 {
+	if (sm_towerTileImpIndex < 0 || !g_player[m_playerId])
+		return;
+
 	sint32 radius = GetTowerRadius();
 	MapPoint pos;
 
@@ -1042,6 +1092,9 @@ void GaiaController::ComputeTowerCandidates(Scored_MapPoint_List & candidates) c
 
 void GaiaController::GetTowerPositions(MapPoint_List & towers) const
 {
+	if (sm_towerTileImpIndex < 0 || !g_player[m_playerId])
+		return;
+
 	const DynamicArray<Installation> *tile_imps =
 		g_player[m_playerId]->m_allInstallations;
 
@@ -1151,8 +1204,14 @@ float GaiaController::GetMaxTowerCoverage() const
 
 bool GaiaController::PopNextTowerPosition(MapPoint & pos)
 {
+	if (!g_theTerrainImprovementDB || sm_towerTileImpIndex < 0 ||
+	    sm_towerTileImpIndex >= g_theTerrainImprovementDB->NumRecords())
+		return false;
+
 	const TerrainImprovementRecord *rec =
 		g_theTerrainImprovementDB->Get(sm_towerTileImpIndex);
+	if (!rec)
+		return false;
 
 	bool found = false;
 	while (m_newTowerPositions.size() > 0 && !found)
