@@ -132,6 +132,11 @@ AUI_ERRCODE aui_SDLUI::CreateNativeScreen( BOOL useExclusiveMode )
 
 	m_pixelFormat = aui_Surface::TransformBppToSurfacePixelFormat(m_bpp);
 
+	// SDL's default renderer choice (Direct3D 9) faults inside the GPU driver while the
+	// renderer is created in release builds. Prefer Direct3D 11 at default hint priority
+	// so SDL_RENDER_DRIVER env vars (e.g. software in UIWalk) still win.
+	SDL_SetHint(SDL_HINT_RENDER_DRIVER, "direct3d11");
+
 	// Windows are right now not resizable, the content is also be shrunken, which should not happen.
 	uint32 sdl_flags = g_theProfileDB->IsWindowedMode() ? SDL_WINDOW_ALLOW_HIGHDPI /*| SDL_WINDOW_RESIZABLE*/ : SDL_WINDOW_FULLSCREEN_DESKTOP;
 
