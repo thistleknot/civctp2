@@ -1995,6 +1995,18 @@ int WINAPI CivMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR szCmdLine,
 		}
 		else
 		{
+			SaveInfo cmdSaveInfo;
+			if (GameFile::FetchExtendedSaveInfo(g_cmdline_load_filename, &cmdSaveInfo) &&
+				cmdSaveInfo.scenarioName[0] != '\0' &&
+				g_civScenarios->FindScenario(cmdSaveInfo.scenarioName, &pack, &scen))
+			{
+				g_civPaths->SetCurScenarioPath(scen->m_path);
+				g_civPaths->SetCurScenarioPackPath(pack->m_path);
+				g_theProfileDB->SetIsScenario(cmdSaveInfo.isScenario);
+				strcpy(g_scenarioName, cmdSaveInfo.scenarioName);
+				g_civApp->CleanupAppDB();
+				g_civApp->InitializeAppDB();
+			}
 			main_RestoreGame(g_cmdline_load_filename);
 		}
 	}
