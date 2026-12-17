@@ -6,6 +6,8 @@
 #include "aui_ui.h"
 #include "aui_uniqueid.h"
 #include "aui_sdl.h"
+#include "keypress.h"
+#include "SlicEngine.h"
 
 SDL_Surface *aui_SDL::m_lpdd = 0;
 uint32 aui_SDL::m_SDLClassId = aui_UniqueId();
@@ -17,6 +19,35 @@ sint32 aui_SDL::m_SDLRefCount = 0;
 //    SDL_KEYMAPCHANGED           /**< Keymap changed due to a system event such as an
 //                                     input language or keyboard layout change.
 //                                */
+#define k_INJECT_UITRIGGER_MSG (0x8000 + 100)
+#define k_INJECT_FILE "H:\\mom_inject.txt"
+
+void MoM_WindowsMessageHook(void * userdata, void * hWnd,
+                            unsigned int message, Uint64 wParam, Sint64 lParam)
+{
+	if (message == k_INJECT_UITRIGGER_MSG)
+	{
+		FILE * f = fopen(k_INJECT_FILE, "rb");
+		if (f)
+		{
+			char nameBuf[512];
+			size_t n = fread(nameBuf, 1, sizeof(nameBuf) - 1, f);
+			fclose(f);
+			while (n > 0 && (nameBuf[n-1] == '\n' || nameBuf[n-1] == '\r' || nameBuf[n-1] == ' '))
+				n--;
+			nameBuf[n] = 0;
+			if (strncmp(nameBuf, "key:", 4) == 0 && nameBuf[4] != '\0')
+			{
+				ui_HandleKeypress((WPARAM)(unsigned char)nameBuf[4], 0);
+			}
+			else if (g_slicEngine)
+			{
+				g_slicEngine->RunUITriggers(nameBuf);
+			}
+		}
+	}
+}
+
 int FilterEvents(void* userData, SDL_Event *event)
 {
 	switch(event->type)
@@ -55,6 +86,7 @@ AUI_ERRCODE aui_SDL::InitCommon(BOOL useExclusiveMode)
 */
 
 	SDL_SetEventFilter(FilterEvents, NULL);
+	SDL_SetWindowsMessageHook(MoM_WindowsMessageHook, NULL);
 
 	return AUI_ERRCODE_OK;
 }
