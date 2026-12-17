@@ -449,10 +449,16 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	{
 		if (g_slicEngine->GetSegment("MagicMenu"))
 		{
+			sint32 vp = g_selected_item->GetVisiblePlayer();
+			PLAYER_TYPE savedType = (g_player && g_player[vp]) ? g_player[vp]->GetPlayerType() : PLAYER_TYPE_HUMAN;
+			if (g_player && g_player[vp] && savedType == PLAYER_TYPE_ROBOT)
+				g_player[vp]->m_playerType = PLAYER_TYPE_HUMAN;
 			SlicObject *so = new SlicObject("MagicMenu");
-			so->AddRecipient(g_selected_item->GetVisiblePlayer());
-			so->AddPlayer(g_selected_item->GetVisiblePlayer());
+			so->AddRecipient(vp);
+			so->AddPlayer(vp);
 			g_slicEngine->Execute(so);
+			if (g_player && g_player[vp] && savedType == PLAYER_TYPE_ROBOT)
+				g_player[vp]->m_playerType = savedType;
 			return 0;
 		}
 	}
