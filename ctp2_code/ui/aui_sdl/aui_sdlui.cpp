@@ -110,6 +110,9 @@ AUI_ERRCODE aui_SDLUI::InitCommon()
 	m_savedMouseAnimLastIndex = 0;
 	m_savedMouseAnimCurIndex = 0;
 
+	extern void MoM_WindowsMessageHook(void *, void *, unsigned int, Uint64, Sint64);
+	SDL_SetWindowsMessageHook(MoM_WindowsMessageHook, NULL);
+
 	return AUI_ERRCODE_OK;
 }
 
