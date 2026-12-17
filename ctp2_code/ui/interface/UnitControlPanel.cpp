@@ -209,6 +209,9 @@ m_cellUnitTypes()
 
 void UnitControlPanel::Update()
 {
+	if (!g_theUnitDB || !g_theWorld)
+		return;
+
 	switch(m_currentMode) {
 		case SINGLE_SELECTION:
 			UpdateSingleSelectionDisplay();
@@ -313,6 +316,7 @@ void UnitControlPanel::UpdateSingleSelectionDisplay()
 	sint32 cargo = -1;
 	sint32 fuel = -1;
 	sint32 maxFuel = -1;
+	const UnitRecord *unitRec = NULL;
 
 	if (army.IsValid())
 	{
@@ -321,7 +325,7 @@ void UnitControlPanel::UpdateSingleSelectionDisplay()
 		} else {
 			unit.m_id = army[0].m_id;
 		}
-		const UnitRecord *unitRec = (unit.IsValid() && g_theUnitDB) ? unit.GetDBRec() : NULL;
+		unitRec = (unit.IsValid() && g_theUnitDB) ? unit.GetDBRec() : NULL;
 		if (unit.IsValid() && unitRec)
 		{
 			movement = unit.GetMovementPoints();
@@ -354,7 +358,7 @@ void UnitControlPanel::UpdateSingleSelectionDisplay()
 	m_curCargo = cargo;
 	m_curFuel = fuel;
 
-	if (!unit.IsValid())
+	if (!unit.IsValid() || !unitRec)
 	{
 		m_singleSelectionIcon->SetImage(NULL);
 		m_singleSelectionArmySymbol->Hide();
@@ -373,8 +377,8 @@ void UnitControlPanel::UpdateSingleSelectionDisplay()
 		return;
 	}
 
-	const IconRecord * iconRecord   = unit.GetDBRec()->GetDefaultIcon();
-	const MBCHAR     * unitIconName = iconRecord->GetLargeIcon();
+	const IconRecord * iconRecord   = unitRec->GetDefaultIcon();
+	const MBCHAR     * unitIconName = iconRecord ? iconRecord->GetLargeIcon() : NULL;
 
 	if (unitIconName && strcmp(unitIconName, "NULL"))
 	{
@@ -905,7 +909,7 @@ AUI_ERRCODE UnitControlPanel::HealthBarActionCallback(ctp2_Static * control, aui
 		return errorCode;
 	}
 
-	if (!unit.IsValid()) {
+	if (!unit.IsValid() || !g_theUnitDB || !unit.GetDBRec()) {
 		return AUI_ERRCODE_OK;
 	}
 
@@ -1016,7 +1020,7 @@ AUI_ERRCODE UnitControlPanel::FuelBarDrawCallback(ctp2_Static * control, aui_Sur
 		Cookie cookie)
 {
 	Unit unit(cookie.m_uin32Type);
-	if (!unit.IsValid()) {
+	if (!unit.IsValid() || !g_theUnitDB || !unit.GetDBRec()) {
 		return AUI_ERRCODE_OK;
 	}
 
