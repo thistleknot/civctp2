@@ -1895,8 +1895,11 @@ sint32 CivApp::InitializeGame(CivArchive *archive)
 				{
 					g_selected_item->SetPlayerOnScreen(humanPlayer);
 					TurnCount::SetStopPlayer(humanPlayer);
-					g_turn->EndThisTurnBeginNewTurn();
-					g_gevManager->Process();
+					for (sint32 step = 0; step < k_MAX_PLAYERS && g_selected_item->GetCurPlayer() != humanPlayer; ++step)
+					{
+						g_turn->EndThisTurnBeginNewTurn();
+						g_gevManager->Process();
+					}
 					if (g_selected_item->GetCurPlayer() == humanPlayer)
 					{
 						if (g_player[humanPlayer]->m_all_units->Num() > 0)
