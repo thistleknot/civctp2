@@ -447,7 +447,7 @@ void SlicObject::Finish()
 						messageData->SetIsDiplomaticResponse();
 					}
 
-					if(1 || m_useDirector) {
+					if(!m_segment->IsAlert() && (1 || m_useDirector)) {
 						messageData->SetUseDirector();
 					}
 
