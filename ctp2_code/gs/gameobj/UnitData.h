@@ -361,6 +361,9 @@ public:
 	void SetHP(const double hp);
 
 	bool AddStatModifier(const UNIT_STAT_MODIFIER stat, const sint32 delta);
+	sint32 GetAttackModifier() const { return m_attackModifier; }
+	sint32 GetDefenseModifier() const { return m_defenseModifier; }
+	sint32 GetHPMaxModifier() const { return m_hpMaxModifier; }
 	void ClearStatModifiers();
 	void ClampStatsToMax();
 

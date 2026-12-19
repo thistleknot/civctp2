@@ -376,6 +376,8 @@ public:
 CityData::CityData(PLAYER_INDEX owner, Unit hc, const MapPoint &center_point)
 :
     m_food_delta                        (0.0),
+    m_userFlags                         (0),
+    m_slicFoodMod                       (0),
     m_gross_food                        (0.0),
     m_net_food                          (0.0),
     m_food_lost_to_crime                (0.0),
@@ -1326,6 +1328,8 @@ void CityData::NetworkInitialize()
 CityData::CityData(CivArchive &archive)
 {
 	m_happy = new Happy;
+	m_userFlags = 0;
+	m_slicFoodMod = 0;
 
 	m_sentInefficientMessageAlready = false;
 	Serialize(archive);
@@ -1339,6 +1343,8 @@ CityData::CityData(CivArchive &archive)
 	m_bonusGoldCoeff = 0.0;
 	m_bonusScie      = 0.0;
 	m_bonusScieCoeff = 0.0;
+	m_userFlags      = 0;
+	m_slicFoodMod    = 0;
 
 	//m_secthappy = 0; //emod  - didnot initialize
 }
@@ -1348,6 +1354,8 @@ CityData::CityData(CityData *copy)
 {
 	m_distanceToGood = new sint32[g_theResourceDB->NumRecords()](); // zero-init, see Initialize()'s allocation comment - memcpy() below overwrites it fully anyway
 	m_happy = new Happy;
+	m_userFlags = 0;
+	m_slicFoodMod = 0;
 
 	m_ringFood  = new sint32[g_theCitySizeDB->NumRecords()];
 	m_ringProd  = new sint32[g_theCitySizeDB->NumRecords()];
@@ -4181,7 +4189,7 @@ void CityData::EatFood()
 {
 	m_food_consumed_this_turn = GetFoodRequired();
 
-	m_food_delta = m_net_food - m_food_consumed_this_turn;
+	m_food_delta = m_net_food - m_food_consumed_this_turn + m_slicFoodMod;
 
 	const CitySizeRecord *rec = g_theCitySizeDB->Get(m_sizeIndex);
 	sint32 maxSurplusFood = rec->GetMaxSurplusFood();

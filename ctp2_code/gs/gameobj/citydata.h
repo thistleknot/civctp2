@@ -263,6 +263,10 @@ private:
 	sint32            m_culture;   //emod
 	sint32            m_secthappy; //emod
 
+	// Runtime-only (not archived): save format unchanged.
+	uint32            m_userFlags;
+	sint32            m_slicFoodMod;
+
 	// 2 byte
 	sint16            m_lastCelebrationMsg;
 
@@ -346,6 +350,11 @@ public:
 
 	sint32 GetStoredCityFood() const { return m_accumulated_food; }
 	double GetNetCityFood() const { return m_food_delta; }
+	bool UserFlag(sint32 flag) const { return flag >= 1 && flag <= 32 && (m_userFlags & (1u << (flag - 1))) != 0; }
+	void SetUserFlag(sint32 flag) { if (flag >= 1 && flag <= 32) m_userFlags |= (1u << (flag - 1)); }
+	void ClearUserFlag(sint32 flag) { if (flag >= 1 && flag <= 32) m_userFlags &= ~(1u << (flag - 1)); }
+	void SetSlicFoodMod(sint32 mod) { m_slicFoodMod = mod; }
+	sint32 GetSlicFoodMod() const { return m_slicFoodMod; }
 	double GetGrossCityFood() const { return m_gross_food; }
 	double GetGrossCityFoodBeforeBonuses() const { return m_gross_food_before_bonuses; }
 	double GetGrossCityProdBeforeBonuses() const { return m_gross_prod_before_bonuses; }

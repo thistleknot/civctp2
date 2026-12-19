@@ -73,6 +73,7 @@
 #include "StrDB.h"
 #include "civarchive.h"
 #include "SlicEngine.h"
+#include "Vision.h"
 #include "SlicObject.h"
 #include "SlicSegment.h"
 #include "MapPoint.h"
@@ -8554,5 +8555,145 @@ SFN_ERROR Slic_SetPlayerSpell::Call(SlicArgList *args)
 	if(!g_player[player]) { m_result.m_int = 0; return SFN_ERROR_OK; }
 	g_player[player]->GetMomState().SetSpell(spellId, known != 0);
 	m_result.m_int = g_player[player]->GetMomState().HasSpell(spellId) ? 1 : 0;
+	return SFN_ERROR_OK;
+}
+
+// ===========================================================================
+// Wave 9 MoM Abyss & Spellbook builtins
+// ===========================================================================
+
+static sint32 s_abyssLifeCarveOut = 0;
+
+SFN_ERROR Slic_GetUnitHP::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	Unit u;
+	if(!args->GetUnit(0, u)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = u.IsValid() ? static_cast<sint32>(u.GetHP()) : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetUnitMaxHP::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	Unit u;
+	if(!args->GetUnit(0, u)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = u.IsValid() ? static_cast<sint32>(u->CalculateTotalHP()) : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetUnitHPMaxMod::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	Unit u;
+	if(!args->GetUnit(0, u)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = u.IsValid() ? u.AccessData()->GetHPMaxModifier() : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetUnitOffense::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	Unit u;
+	if(!args->GetUnit(0, u)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = u.IsValid()
+		? static_cast<sint32>(u->GetDBRec()->GetAttack()) + u->GetAttackModifier()
+		: 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetUnitDefense::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	Unit u;
+	if(!args->GetUnit(0, u)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = u.IsValid()
+		? static_cast<sint32>(u->GetDBRec()->GetDefense()) + u->GetDefenseModifier()
+		: 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_IsUnitElite::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	Unit u;
+	if(!args->GetUnit(0, u)) return SFN_ERROR_TYPE_ARGS;
+	m_result.m_int = (u.IsValid() && u->IsVeteran()) ? 1 : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_CityHasUserFlag::Call(SlicArgList *args)
+{
+	m_result.m_int = 0;
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	Unit city;
+	if(!args->GetCity(0, city)) return SFN_ERROR_TYPE_ARGS;
+	sint32 flag = 0;
+	if(!args->GetInt(1, flag)) return SFN_ERROR_TYPE_ARGS;
+	if(flag < 1 || flag > 32) return SFN_ERROR_OUT_OF_RANGE;
+	m_result.m_int = (city.IsValid() && city.AccessData()->GetCityData()->UserFlag(flag)) ? 1 : 0;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetCityUserFlag::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	Unit city;
+	if(!args->GetCity(0, city)) return SFN_ERROR_TYPE_ARGS;
+	sint32 flag = 0;
+	if(!args->GetInt(1, flag)) return SFN_ERROR_TYPE_ARGS;
+	if(flag < 1 || flag > 32) return SFN_ERROR_OUT_OF_RANGE;
+	if(city.IsValid()) {
+		city.AccessData()->GetCityData()->SetUserFlag(flag);
+	}
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_ClearCityUserFlag::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	Unit city;
+	if(!args->GetCity(0, city)) return SFN_ERROR_TYPE_ARGS;
+	sint32 flag = 0;
+	if(!args->GetInt(1, flag)) return SFN_ERROR_TYPE_ARGS;
+	if(flag < 1 || flag > 32) return SFN_ERROR_OUT_OF_RANGE;
+	if(city.IsValid()) {
+		city.AccessData()->GetCityData()->ClearUserFlag(flag);
+	}
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetGlobalRadar::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	sint32 player = 0, on = 0;
+	if(!args->GetPlayer(0, player) || !args->GetInt(1, on))
+		return SFN_ERROR_TYPE_ARGS;
+	if(on != 0 && g_player[player] && g_player[player]->m_vision) {
+		g_player[player]->m_vision->SetTheWholeWorldExplored();
+	}
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_ModifyCityFood::Call(SlicArgList *args)
+{
+	if(args->Count() != 2) return SFN_ERROR_NUM_ARGS;
+	Unit city;
+	if(!args->GetCity(0, city)) return SFN_ERROR_TYPE_ARGS;
+	sint32 delta = 0;
+	if(!args->GetInt(1, delta)) return SFN_ERROR_TYPE_ARGS;
+	if(!city.IsValid()) { m_result.m_int = 0; return SFN_ERROR_OK; }
+	city.AccessData()->GetCityData()->SetSlicFoodMod(delta);
+	m_result.m_int = 1;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_SetAbyssLifeCarveOut::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	sint32 on = 0;
+	if(!args->GetInt(0, on)) return SFN_ERROR_TYPE_ARGS;
+	s_abyssLifeCarveOut = (on != 0) ? 1 : 0;
+	m_result.m_int = s_abyssLifeCarveOut;
 	return SFN_ERROR_OK;
 }

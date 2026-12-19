@@ -1027,6 +1027,19 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_SetPlayerRetortMask);
 	m_functionHash->Add(new Slic_HasPlayerSpell);
 	m_functionHash->Add(new Slic_SetPlayerSpell);
+	// Wave 9 MoM Abyss & Spellbook builtins
+	m_functionHash->Add(new Slic_GetUnitHP);
+	m_functionHash->Add(new Slic_GetUnitMaxHP);
+	m_functionHash->Add(new Slic_GetUnitHPMaxMod);
+	m_functionHash->Add(new Slic_GetUnitOffense);
+	m_functionHash->Add(new Slic_GetUnitDefense);
+	m_functionHash->Add(new Slic_IsUnitElite);
+	m_functionHash->Add(new Slic_CityHasUserFlag);
+	m_functionHash->Add(new Slic_SetCityUserFlag);
+	m_functionHash->Add(new Slic_ClearCityUserFlag);
+	m_functionHash->Add(new Slic_SetGlobalRadar);
+	m_functionHash->Add(new Slic_ModifyCityFood);
+	m_functionHash->Add(new Slic_SetAbyssLifeCarveOut);
 
 }
 

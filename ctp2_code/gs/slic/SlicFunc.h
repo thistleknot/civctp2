@@ -682,4 +682,18 @@ SLICFUNC(SFR_INT, SetPlayerRetortMask)
 SLICFUNC(SFR_INT, HasPlayerSpell)
 SLICFUNC(SFR_INT, SetPlayerSpell)
 
+// Wave 9 MoM Abyss & Spellbook builtins
+SLICFUNC(SFR_INT, GetUnitHP)
+SLICFUNC(SFR_INT, GetUnitMaxHP)
+SLICFUNC(SFR_INT, GetUnitHPMaxMod)
+SLICFUNC(SFR_INT, GetUnitOffense)
+SLICFUNC(SFR_INT, GetUnitDefense)
+SLICFUNC(SFR_INT, IsUnitElite)
+SLICFUNC(SFR_INT, CityHasUserFlag)
+SLICFUNC(SFR_VOID, SetCityUserFlag)
+SLICFUNC(SFR_VOID, ClearCityUserFlag)
+SLICFUNC(SFR_VOID, SetGlobalRadar)
+SLICFUNC(SFR_INT, ModifyCityFood)
+SLICFUNC(SFR_INT, SetAbyssLifeCarveOut)
+
 #endif // __SLICFUNC_H__
