@@ -322,6 +322,9 @@ GOODY GoodyHut::ChooseType(PLAYER_INDEX const & owner)
 				&& g_theAdvanceDB->Get(i)->GetPrerequisitesIndex(0) == i)
 					continue;   // undiscoverable
 
+				if (!g_slicEngine->CallMod(mod_CanPlayerHaveAdvance, true, owner, i))
+					continue;   // player/sphere ineligible
+
 				//remove this and use advances->m_researching ??? EMOD
 
 				if (advances->GetMinPrerequisites(i, maxNovelty) <= maxNovelty)

@@ -49,6 +49,7 @@
 #include "StrDB.h"
 #include "SelItem.h"
 #include "player.h"
+#include "Civilisation.h"
 #include "Sci.h"
 #include "Gold.h"
 #include "prjfile.h"
@@ -574,6 +575,19 @@ sint32 sci_advancescreen_updateData( const MBCHAR *messageText, BOOL defaultMess
 	return 1;
 }
 
+template <typename TRec>
+static bool IsRecordEligibleForCiv(const TRec *rec, const sint32 owner)
+{
+	if (rec->GetNumCivilisationOnly() <= 0 || owner < 0 || !g_player[owner] || !g_player[owner]->m_civilisation)
+		return true;
+	sint32 const civ = g_player[owner]->m_civilisation->GetCivilisation();
+	for (sint32 c = 0; c < rec->GetNumCivilisationOnly(); ++c) {
+		if (rec->GetCivilisationOnlyIndex(c) == civ)
+			return true;
+	}
+	return false;
+}
+
 sint32 sci_advancescreen_setStatsInfo(const sint32 index, const sint32 owner)
 {
 	if (s_glStats == NULL)
@@ -592,7 +606,7 @@ sint32 sci_advancescreen_setStatsInfo(const sint32 index, const sint32 owner)
 	for(i = 0; i < g_theUnitDB->NumRecords(); i++)
 	{
 		const UnitRecord *rec = g_theUnitDB->Get(i);
-		if(rec->GetEnableAdvanceIndex() == index)
+		if(rec->GetEnableAdvanceIndex() == index && IsRecordEligibleForCiv(rec, owner))
 		{
 
 			if( !isAdvance )
@@ -617,7 +631,7 @@ sint32 sci_advancescreen_setStatsInfo(const sint32 index, const sint32 owner)
 	for(i = 0; i < g_theBuildingDB->NumRecords(); i++)
 	{
 		const BuildingRecord *rec = buildingutil_Get(i, owner);
-		if(rec->GetEnableAdvanceIndex() == index)
+		if(rec->GetEnableAdvanceIndex() == index && IsRecordEligibleForCiv(rec, owner))
 		{
 
 			if( !isAdvance )
@@ -644,7 +658,7 @@ sint32 sci_advancescreen_setStatsInfo(const sint32 index, const sint32 owner)
 	{
 		const WonderRecord *rec = wonderutil_Get(i, owner);
 
-		if(rec->GetEnableAdvanceIndex() == index)
+		if(rec->GetEnableAdvanceIndex() == index && IsRecordEligibleForCiv(rec, owner))
 		{
 			if( !isAdvance )
 			{
