@@ -165,6 +165,7 @@
 #include "pollution.h"
 
 #include "TerrainImprovementRecord.h"
+#include "AgeRecord.h"
 #include "terrainutil.h"
 
 #include "Diplomat.h"
@@ -8698,11 +8699,60 @@ SFN_ERROR Slic_SetAbyssLifeCarveOut::Call(SlicArgList *args)
 	return SFN_ERROR_OK;
 }
 
+static sint32 MinSurfaceCivDistance(const MapPoint &pos0)
+{
+	sint32 minDist = 0x7fffffff;
+	bool hasAnchor = false;
+	for(sint32 p = 1; p < k_MAX_PLAYERS; ++p) {
+		if(!g_player[p] || g_player[p]->IsDead()) continue;
+		if(g_player[p]->m_all_cities) {
+			for(sint32 c = 0; c < g_player[p]->m_all_cities->Num(); ++c) {
+				MapPoint cpos = g_player[p]->m_all_cities->Get(c).RetPos();
+				if(cpos.z == 0) {
+					sint32 d = pos0.NormalizedDistance(cpos);
+					if(d < minDist) minDist = d;
+					hasAnchor = true;
+				}
+			}
+		}
+		if(g_player[p]->m_all_units) {
+			for(sint32 u = 0; u < g_player[p]->m_all_units->Num(); ++u) {
+				MapPoint upos = g_player[p]->m_all_units->Get(u).RetPos();
+				if(upos.z == 0) {
+					sint32 d = pos0.NormalizedDistance(upos);
+					if(d < minDist) minDist = d;
+					hasAnchor = true;
+				}
+			}
+		}
+	}
+	return hasAnchor ? minDist : 0;
+}
+
+static bool IsSurfacePosExploredByAnyCiv(const MapPoint &pos0)
+{
+	for(sint32 p = 1; p < k_MAX_PLAYERS; ++p) {
+		if(g_player[p] && !g_player[p]->IsDead() && g_player[p]->m_vision && g_player[p]->m_vision->IsExplored(pos0))
+			return true;
+	}
+	return false;
+}
+
+static bool IsSurfacePosVisibleToAnyCiv(const MapPoint &pos0)
+{
+	for(sint32 p = 1; p < k_MAX_PLAYERS; ++p) {
+		if(g_player[p] && !g_player[p]->IsDead() && g_player[p]->m_vision && g_player[p]->m_vision->IsVisible(pos0))
+			return true;
+	}
+	return false;
+}
+
 SFN_ERROR Slic_PlacePlanePortal::Call(SlicArgList *args)
 {
 	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
 	MapPoint pos;
 	if(!args->GetPos(0, pos)) return SFN_ERROR_TYPE_ARGS;
+	if(!g_player[0]) { m_result.m_int = 0; return SFN_ERROR_OK; }
 	sint32 placed = 0;
 	for (sint32 type = 0; type < g_theTerrainImprovementDB->NumRecords(); ++type)
 	{
@@ -8710,25 +8760,139 @@ SFN_ERROR Slic_PlacePlanePortal::Call(SlicArgList *args)
 			g_theTerrainImprovementDB->Get(type)->GetEffectPtr();
 		if (!effect || !effect->GetIsPlanePortal())
 			continue;
+		bool allOk = true;
 		for (sint32 plane = 0; plane < g_theWorld->GetNumPlanes(); ++plane)
 		{
 			MapPoint const portalPos(pos.x, pos.y, plane);
 			Cell *cell = g_theWorld->GetCell(portalPos);
-			if (!cell)
-				continue;
+			if (!cell) { allOk = false; continue; }
 			if (plane != pos.z)
 			{
 				Cell *srcCell = g_theWorld->GetCell(pos);
-				if (srcCell)
+				if (srcCell && g_theWorld->IsWater(portalPos))
 					cell->SetTerrain(srcCell->GetTerrainType());
 			}
-			if (!cell->HasTerrainImprovementOfType(type) && g_player[0])
+			if (!cell->HasTerrainImprovementOfType(type))
 			{
 				g_player[0]->CreateSpecialImprovement(type, portalPos, 0);
 			}
+			if (!cell->HasTerrainImprovementOfType(type))
+				allOk = false;
 		}
-		placed = 1;
+		if (allOk)
+			placed = 1;
+		break;
 	}
 	m_result.m_int = placed;
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_GetPlayerAge::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	sint32 p = -1;
+	if(!args->GetInt(0, p)) return SFN_ERROR_TYPE_ARGS;
+	if(p < 0 || p >= k_MAX_PLAYERS || !g_player[p] || g_player[p]->IsDead()) {
+		m_result.m_int = 0;
+		return SFN_ERROR_OK;
+	}
+	sint32 ageIdx = g_player[p]->GetAge();
+	if(g_theAgeDB && ageIdx >= 0 && ageIdx < g_theAgeDB->NumRecords()) {
+		m_result.m_int = g_theAgeDB->Get(ageIdx)->GetAge();
+	} else {
+		m_result.m_int = ageIdx + 1;
+	}
+	return SFN_ERROR_OK;
+}
+
+SFN_ERROR Slic_FindPlanePortalSite::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	if(args->m_argValue[0].m_type != SA_TYPE_INT_VAR) return SFN_ERROR_TYPE_ARGS;
+	SlicSymbolData *sym = args->m_argValue[0].m_symbol;
+	if(sym->GetType() == SLIC_SYM_STRUCT)
+		sym = sym->GetStruct()->GetDataSymbol();
+	if(sym->GetType() != SLIC_SYM_LOCATION) return SFN_ERROR_TYPE_ARGS;
+
+	sint32 width = g_theWorld->GetXWidth();
+	sint32 height = g_theWorld->GetYHeight();
+	sint32 numPlanes = g_theWorld->GetNumPlanes();
+	if(width <= 0 || height <= 0) { m_result.m_int = 0; return SFN_ERROR_OK; }
+
+	bool anyUnexploredOnSurface = false;
+	for(sint32 y = 0; y < height && !anyUnexploredOnSurface; ++y) {
+		for(sint32 x = 0; x < width && !anyUnexploredOnSurface; ++x) {
+			if(!IsSurfacePosExploredByAnyCiv(MapPoint((sint16)x, (sint16)y, 0)))
+				anyUnexploredOnSurface = true;
+		}
+	}
+
+	sint32 bestX = -1, bestY = -1;
+	sint32 bestPrimary = -1;
+	sint32 bestSecondary = -1;
+
+	for(sint32 y = 0; y < height; ++y) {
+		for(sint32 x = 0; x < width; ++x) {
+			MapPoint pos0((sint16)x, (sint16)y, 0);
+			Cell *cell0 = g_theWorld->GetCell(pos0);
+			if(!cell0 || g_theWorld->IsWater(pos0)) continue;
+			if(cell0->GetCity().IsValid() || cell0->UnitArmy()) continue;
+			if(cell0->GetNumBuiltImprovementTypes() > 0 || cell0->GetNumUnfinishedImprovements() > 0) continue;
+
+			bool hasLandNeighbor = false;
+			for(WORLD_DIRECTION d = NORTH; d < NOWHERE; d = (WORLD_DIRECTION)((sint32)d + 1)) {
+				MapPoint npos;
+				if(pos0.GetNeighborPosition(d, npos) && !g_theWorld->IsWater(npos)) {
+					hasLandNeighbor = true;
+					break;
+				}
+			}
+			if(!hasLandNeighbor) continue;
+
+			if(numPlanes >= 2) {
+				MapPoint pos1((sint16)x, (sint16)y, 1);
+				Cell *cell1 = g_theWorld->GetCell(pos1);
+				if(!cell1 || cell1->GetCity().IsValid() || cell1->UnitArmy()) continue;
+				if(cell1->GetNumBuiltImprovementTypes() > 0 || cell1->GetNumUnfinishedImprovements() > 0) continue;
+			}
+
+			if(anyUnexploredOnSurface) {
+				if(IsSurfacePosExploredByAnyCiv(pos0)) continue;
+				sint32 unexpCount = 0;
+				for(sint32 dy = -3; dy <= 3; ++dy) {
+					sint32 ny = y + dy;
+					if(ny < 0 || ny >= height) continue;
+					for(sint32 dx = -3; dx <= 3; ++dx) {
+						sint32 nx = (x + dx + width) % width;
+						if(!IsSurfacePosExploredByAnyCiv(MapPoint((sint16)nx, (sint16)ny, 0)))
+							++unexpCount;
+					}
+				}
+				sint32 minDist = MinSurfaceCivDistance(pos0);
+				if(unexpCount > bestPrimary || (unexpCount == bestPrimary && minDist > bestSecondary)) {
+					bestPrimary = unexpCount;
+					bestSecondary = minDist;
+					bestX = x;
+					bestY = y;
+				}
+			} else {
+				sint32 hiddenScore = IsSurfacePosVisibleToAnyCiv(pos0) ? 0 : 1;
+				sint32 minDist = MinSurfaceCivDistance(pos0);
+				if(hiddenScore > bestPrimary || (hiddenScore == bestPrimary && minDist > bestSecondary)) {
+					bestPrimary = hiddenScore;
+					bestSecondary = minDist;
+					bestX = x;
+					bestY = y;
+				}
+			}
+		}
+	}
+
+	if(bestX >= 0 && bestY >= 0) {
+		sym->SetPos(MapPoint((sint16)bestX, (sint16)bestY, 0));
+		m_result.m_int = 1;
+	} else {
+		m_result.m_int = 0;
+	}
 	return SFN_ERROR_OK;
 }

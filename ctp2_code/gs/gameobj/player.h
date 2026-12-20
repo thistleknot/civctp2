@@ -878,6 +878,7 @@ public:
 
 	bool CheckPlayerDead();
 	bool IsDead(void) const { return m_isDead != FALSE; }
+	sint32 GetAge(void) const { return m_age; }
 	void StartDeath(GAME_OVER reason, sint32 data);
 	static void RemoveDeadPlayers();
 	static Player *GetDeadPlayer(sint32 index);
