@@ -7565,6 +7565,18 @@ static void FindGlobalReachableFrontiers(
 // Guarantee: true installs a route and destination (or hold state); false means exploration finished or wake player.
 // Maintain: hidden units are never consulted; native A* supplies movement and road costs; Path::Start() syncs cursors.
 // Assert: invoked by ExecuteMoveOrder while the army owns an active Auto-Explore order.
+static double AutoExploreHeadingMultiplier(WORLD_DIRECTION prevDir, WORLD_DIRECTION candDir)
+{
+	if(prevDir < NORTH || prevDir >= NOWHERE || candDir < NORTH || candDir >= NOWHERE)
+		return 1.0;
+	sint32 diff = static_cast<sint32>(candDir) - static_cast<sint32>(prevDir);
+	if(diff < 0) diff = -diff;
+	if(diff > 4) diff = 8 - diff;
+	if(diff == 4) return 0.80;
+	if(diff == 3) return 0.90;
+	return 1.0;
+}
+
 bool ArmyData::ChooseAutoExplorePath(Order *order)
 {
 	if(!order || m_nElements <= 0 || !g_theUnitAstar || !g_player[m_owner])
@@ -7572,6 +7584,7 @@ bool ArmyData::ChooseAutoExplorePath(Order *order)
 
 	Army army(m_id);
 	MapPoint current = m_pos;
+	WORLD_DIRECTION prevHeading = order->m_path ? order->m_path->GetLastExecutedDir() : NOWHERE;
 	double maxMovement = m_array[0].GetMaxMovePoints();
 	double visionRange = m_array[0].GetVisionRange();
 	bool canCombat = (m_array[0].GetDBRec() && m_array[0].GetDBRec()->GetAttack() > 0);
@@ -7610,7 +7623,9 @@ bool ArmyData::ChooseAutoExplorePath(Order *order)
 			if(odata && odata->m_orders && !odata->m_orders->IsEmpty())
 			{
 				Order *ohead = odata->m_orders->GetHead();
-				if(ohead && (ohead->m_order == UNIT_ORDER_AUTO_EXPLORE || ohead->m_order == UNIT_ORDER_MOVE))
+				if(ohead && ohead->m_path && !ohead->m_path->IsEndDir() &&
+				   ((ohead->m_order == UNIT_ORDER_AUTO_EXPLORE && !(ohead->m_argument & k_AUTO_EXPLORE_HOLDING)) ||
+				    ohead->m_order == UNIT_ORDER_MOVE))
 					friendlyTargets.push_back(ohead->m_point);
 			}
 		}
@@ -7785,6 +7800,7 @@ bool ArmyData::ChooseAutoExplorePath(Order *order)
 			double effectiveCost = 1.0 + normPathCost + (1.5 * routeZeroDefense) + (1.0 * routeFriendlyOverlap) + targetOverlapPenalty + (routeNearOtherCiv ? 25.0 : 0.0);
 			double terrainFactor = 1.0 + 0.15 * avgRouteDefense + 0.05 * nearHighGround + 0.10 * routeRivers;
 			double score = ((static_cast<double>(newlyRevealed) + hutBonus) * terrainFactor * dispersionFactor) / effectiveCost;
+			score *= AutoExploreHeadingMultiplier(prevHeading, route->GetFirstDir());
 			if(candidate == order->m_point)
 				score *= 1.5;
 
@@ -7883,6 +7899,7 @@ bool ArmyData::ChooseAutoExplorePath(Order *order)
 			}
 			double normPathCost = static_cast<double>(pathCost) / 100.0;
 			double score = static_cast<double>(newlyRevealed + 1) / (1.0 + normPathCost + targetOverlapPenalty + (routeNearOtherCiv ? 25.0 : 0.0));
+			score *= AutoExploreHeadingMultiplier(prevHeading, route->GetFirstDir());
 			if(candidate == order->m_point)
 				score *= 1.5;
 

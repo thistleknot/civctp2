@@ -90,6 +90,16 @@ public:
 	void GetCurrentDir(WORLD_DIRECTION &d);
 	bool IsEndDir();
 	void IncDir();
+	WORLD_DIRECTION GetFirstDir() const {
+		return (m_step.Num() > 0) ? static_cast<WORLD_DIRECTION>(m_step[0].dir) : NOWHERE;
+	}
+	WORLD_DIRECTION GetLastExecutedDir() const {
+		if (m_next_dir > 0 && m_next_dir <= m_step.Num())
+			return static_cast<WORLD_DIRECTION>(m_step[m_next_dir - 1].dir);
+		if (m_step.Num() > 0)
+			return static_cast<WORLD_DIRECTION>(m_step[0].dir);
+		return NOWHERE;
+	}
 
 	void ConcatReturnPath();
 	void Concat(Path const & otherpath);
