@@ -230,8 +230,13 @@ sint32 aui_SDLMouse::ManipulateInputs(aui_MouseEvent *data, BOOL add)
 	sint32 numManipulated = 0;
 
 	static sint32 index = 0;
-	// We have to pump event, otherwise we get into endless mouse scroll
-	SDL_PumpEvents();
+	// We have to pump event, otherwise we get into endless mouse scroll.
+	// Never pump recursively when called from SDLMouseMessageHandler (add == TRUE),
+	// which already runs synchronously inside SDL_PumpEvents().
+	if (!add)
+	{
+		SDL_PumpEvents();
+	}
 
 	SDL_mutexP(s_cs);
 
