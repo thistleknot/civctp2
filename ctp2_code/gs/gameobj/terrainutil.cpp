@@ -710,9 +710,9 @@ bool terrainutil_CanPlayerBuild(const TerrainImprovementRecord *rec, sint32 pl, 
 			return false;
 	}
 
-	//if(rec->GetOnlySpecialBuild()) {
-	//	return false;
-	//}
+	if(rec->GetOnlySpecialBuild()) {
+		return false;
+	}
 
 	if(terrainutil_PlayerHasAdvancesFor(rec, pl))
 	{

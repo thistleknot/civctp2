@@ -1364,12 +1364,13 @@ void Cell::InsertBuiltImprovementType(sint32 type)
 	}
 }
 
-// Seems to remove all tile improvements
+// Remove built tile improvement of the given DB type
 void Cell::RemoveBuiltImprovementType(sint32 type)
 {
+	uint32 targetId = k_BIT_GAME_OBJ_TYPE_BUILT_IMPROVEMENT | static_cast<uint32>(type);
 	for (sint32 i = GetNumObjects() - 1; i >= 0; i--)
 	{
-		if((m_objects->Access(i).m_id & k_ID_TYPE_MASK) == k_BIT_GAME_OBJ_TYPE_BUILT_IMPROVEMENT)
+		if(m_objects->Access(i).m_id == targetId)
 			m_objects->DelIndex(i);
 	}
 }

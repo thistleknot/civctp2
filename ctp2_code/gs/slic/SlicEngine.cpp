@@ -1040,6 +1040,7 @@ void SlicEngine::AddBuiltinFunctions()
 	m_functionHash->Add(new Slic_SetGlobalRadar);
 	m_functionHash->Add(new Slic_ModifyCityFood);
 	m_functionHash->Add(new Slic_SetAbyssLifeCarveOut);
+	m_functionHash->Add(new Slic_PlacePlanePortal);
 
 }
 

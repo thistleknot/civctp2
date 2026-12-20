@@ -830,12 +830,17 @@ void World::CutImprovements(const MapPoint &point)
 		thisCell->AccessUnfinishedImprovement(thisCell->GetNumUnfinishedImprovements()- 1).Kill();
 	}
 
-	while(thisCell->GetNumBuiltImprovementTypes())
+	for (sint32 idx = thisCell->GetNumBuiltImprovementTypes() - 1; idx >= 0; --idx)
 	{
-		const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(thisCell->GetBuiltImprovementType(0));
+		sint32 impType = thisCell->GetBuiltImprovementType(idx);
+		const TerrainImprovementRecord *rec = g_theTerrainImprovementDB->Get(impType);
+		Assert(rec);
+		if (rec && rec->GetEffectPtr() && rec->GetEffectPtr()->GetIsPlanePortal())
+		{
+			continue;
+		}
 		sint32 intRad = 0;
 		sint32 sqRad = 0;
-		Assert(rec);
 		if(rec && rec->GetIntBorderRadius(intRad))
 		{
 			if(rec->GetSquaredBorderRadius(sqRad))
@@ -847,7 +852,7 @@ void World::CutImprovements(const MapPoint &point)
 				Assert(false);
 			}
 		}
-		thisCell->RemoveBuiltImprovementType(thisCell->GetBuiltImprovementType(0));
+		thisCell->RemoveBuiltImprovementType(impType);
 	}
 
 	thisCell->CalcMovementType();

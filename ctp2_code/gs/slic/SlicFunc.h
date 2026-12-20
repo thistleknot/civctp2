@@ -695,5 +695,6 @@ SLICFUNC(SFR_VOID, ClearCityUserFlag)
 SLICFUNC(SFR_VOID, SetGlobalRadar)
 SLICFUNC(SFR_INT, ModifyCityFood)
 SLICFUNC(SFR_INT, SetAbyssLifeCarveOut)
+SLICFUNC(SFR_INT, PlacePlanePortal)
 
 #endif // __SLICFUNC_H__

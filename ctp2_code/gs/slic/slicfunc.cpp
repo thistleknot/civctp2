@@ -8697,3 +8697,38 @@ SFN_ERROR Slic_SetAbyssLifeCarveOut::Call(SlicArgList *args)
 	m_result.m_int = s_abyssLifeCarveOut;
 	return SFN_ERROR_OK;
 }
+
+SFN_ERROR Slic_PlacePlanePortal::Call(SlicArgList *args)
+{
+	if(args->Count() != 1) return SFN_ERROR_NUM_ARGS;
+	MapPoint pos;
+	if(!args->GetPos(0, pos)) return SFN_ERROR_TYPE_ARGS;
+	sint32 placed = 0;
+	for (sint32 type = 0; type < g_theTerrainImprovementDB->NumRecords(); ++type)
+	{
+		const TerrainImprovementRecord::Effect *effect =
+			g_theTerrainImprovementDB->Get(type)->GetEffectPtr();
+		if (!effect || !effect->GetIsPlanePortal())
+			continue;
+		for (sint32 plane = 0; plane < g_theWorld->GetNumPlanes(); ++plane)
+		{
+			MapPoint const portalPos(pos.x, pos.y, plane);
+			Cell *cell = g_theWorld->GetCell(portalPos);
+			if (!cell)
+				continue;
+			if (plane != pos.z)
+			{
+				Cell *srcCell = g_theWorld->GetCell(pos);
+				if (srcCell)
+					cell->SetTerrain(srcCell->GetTerrainType());
+			}
+			if (!cell->HasTerrainImprovementOfType(type) && g_player[0])
+			{
+				g_player[0]->CreateSpecialImprovement(type, portalPos, 0);
+			}
+		}
+		placed = 1;
+	}
+	m_result.m_int = placed;
+	return SFN_ERROR_OK;
+}
