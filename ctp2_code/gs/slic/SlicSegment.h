@@ -138,7 +138,7 @@ public:
 
 	const char *GetUIComponent() const { return m_uiComponent; }
 
-	SFN_ERROR Call(SlicArgList *args, SlicObject *&obj);
+	SFN_ERROR Call(SlicArgList *args, SlicObject *&obj, bool copyFromBuiltins = true);
 
 	GAME_EVENT_HOOK_DISPOSITION GEVHookCallback(GAME_EVENT type, GameEventArgList *args);
 	void GetDescription(char *str, sint32 maxsize);

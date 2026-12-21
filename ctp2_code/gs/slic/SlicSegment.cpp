@@ -621,7 +621,7 @@ void SlicSegmentHash::Add(const char *name, SlicSegment *seg)
 	StringHash<SlicSegment>::Add(name, seg);
 }
 
-SFN_ERROR SlicSegment::Call(SlicArgList *args, SlicObject *&obj)
+SFN_ERROR SlicSegment::Call(SlicArgList *args, SlicObject *&obj, bool copyFromBuiltins)
 {
 	Assert(m_type == SLIC_OBJECT_FUNCTION);
 	if(m_type != SLIC_OBJECT_FUNCTION)
@@ -630,7 +630,10 @@ SFN_ERROR SlicSegment::Call(SlicArgList *args, SlicObject *&obj)
 	obj = new SlicObject(this);
 	obj->SetArgList(args);
 	obj->AddRef();
-	obj->CopyFromBuiltins();
+	if (copyFromBuiltins && g_slicEngine->GetContext())
+	{
+		obj->CopyFromBuiltins();
+	}
 
 	g_slicEngine->Execute(obj);
 

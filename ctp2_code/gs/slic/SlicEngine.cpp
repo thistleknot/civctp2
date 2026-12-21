@@ -3224,7 +3224,7 @@ sint32 SlicEngine::CallMod(MOD_FUNC modFunc, sint32 def, ...)
 	va_end(vl);
 
 	SlicObject *obj;
-	mf->GetSegment()->Call(slicArgs, obj);
+	mf->GetSegment()->Call(slicArgs, obj, false);
 
 	slicArgs->ReleaseSymbols();
 	delete slicArgs;
@@ -3251,7 +3251,7 @@ sint32 SlicEngine::CallExcludeFunc(const MBCHAR *name, sint32 type, sint32 playe
 	slicArgs->AddArg(SA_TYPE_INT_VAR, sym);
 
 	SlicObject *obj;
-	seg->Call(slicArgs, obj);
+	seg->Call(slicArgs, obj, false);
 
 	slicArgs->ReleaseSymbols();
 	delete slicArgs;
