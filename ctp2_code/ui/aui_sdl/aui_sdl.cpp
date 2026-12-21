@@ -8,10 +8,18 @@
 #include "aui_sdl.h"
 #include "keypress.h"
 #include "SlicEngine.h"
+#include "SlicObject.h"
+#include "SelItem.h"
+#include "aui_ldl.h"
+#include "aui_button.h"
+#include "aui_listbox.h"
 #include "c3ui.h"
 #include "aui_sdlsurface.h"
+#include "messagemodal.h"
 
 extern C3UI *g_c3ui;
+extern SelectedItem *g_selected_item;
+extern MessageModal *g_modalMessage;
 
 SDL_Surface *aui_SDL::m_lpdd = 0;
 uint32 aui_SDL::m_SDLClassId = aui_UniqueId();
@@ -46,6 +54,47 @@ void MoM_WindowsMessageHook(void * userdata, void * hWnd,
 					? dynamic_cast<aui_SDLSurface *>(g_c3ui->Primary()) : NULL;
 				if (surface)
 					SDL_SaveBMP(surface->GetSDLSurface(), nameBuf + 8);
+			}
+			else if (strncmp(nameBuf, "response:", 9) == 0 && g_modalMessage)
+			{
+				ListPos position = g_modalMessage->ChildList()->GetHeadPosition();
+				for (size_t i = g_modalMessage->ChildList()->L(); i; --i)
+				{
+					aui_Button *button = dynamic_cast<aui_Button *>(g_modalMessage->ChildList()->GetNext(position));
+					if (button && button->GetText() && strcmp(button->GetText(), nameBuf + 9) == 0)
+					{
+						button->InjectPress();
+						break;
+					}
+				}
+			}
+			else if (strncmp(nameBuf, "message:", 8) == 0)
+			{
+				if (g_slicEngine && g_selected_item && g_slicEngine->GetSegment(nameBuf + 8))
+				{
+					sint32 player = g_selected_item->GetVisiblePlayer();
+					SlicObject *object = new SlicObject(nameBuf + 8);
+					object->AddRecipient(player);
+					object->AddPlayer(player);
+					g_slicEngine->Execute(object);
+				}
+			}
+			else if (strncmp(nameBuf, "press:", 6) == 0)
+			{
+				aui_Button *b = (aui_Button *)aui_Ldl::GetObject(nameBuf + 6);
+				if (b)
+					b->InjectPress();
+			}
+			else if (strncmp(nameBuf, "select:", 7) == 0)
+			{
+				char *arg = nameBuf + 7;
+				char *comma = strrchr(arg, ',');
+				sint32 idx = comma ? atoi(comma + 1) : -1;
+				if (comma) *comma = 0;
+				aui_ListBox *lb = comma ? (aui_ListBox *)aui_Ldl::GetObject(arg) : NULL;
+				sint32 count = lb ? lb->NumItems() : 0;
+				if (lb && idx >= 0 && idx < count)
+					lb->SelectItem(idx);
 			}
 			else if (strncmp(nameBuf, "key:", 4) == 0 && nameBuf[4] != '\0')
 			{

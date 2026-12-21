@@ -79,6 +79,8 @@ public:
 		sint32 x = 0,
 		sint32 y = 0 );
 
+	void InjectPress( void );
+
 protected:
 	aui_Button()
 	:
