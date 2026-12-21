@@ -88,6 +88,10 @@
 #endif
 #endif	// _MSC_VER
 
+#ifndef USE_FORMAT_67
+#define USE_FORMAT_67 1
+#endif
+
 #include <limits.h>
 #include <string.h>
 
