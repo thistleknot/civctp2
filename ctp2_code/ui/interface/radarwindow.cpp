@@ -322,7 +322,8 @@ sint32 radarwindow_Initialize()
 	politicalButton->SetState( g_radarMap->IsDisplayPolitical());
 	capitolsButton->SetState( g_radarMap->IsDisplayCapitols());
 	relationsButton->SetState( g_radarMap->IsDisplayRelations());
-	resetCenterButton->SetState( false ); // One-shot action, not a persisted toggle.
+	if (resetCenterButton)
+		resetCenterButton->SetState( false ); // One-shot action, not a persisted toggle.
 
 	unitsButton->SetActionFuncAndCookie(UnitsToggleButtonActionCallback, nullptr);
 	citiesButton->SetActionFuncAndCookie(CitiesToggleButtonActionCallback, nullptr);
@@ -333,7 +334,8 @@ sint32 radarwindow_Initialize()
 	politicalButton->SetActionFuncAndCookie(PoliticalToggleButtonActionCallback, nullptr);
 	capitolsButton->SetActionFuncAndCookie(CapitolsToggleButtonActionCallback, nullptr);
 	relationsButton->SetActionFuncAndCookie(RelationsToggleButtonActionCallback, nullptr);
-	resetCenterButton->SetActionFuncAndCookie(ResetCenterButtonActionCallback, nullptr);
+	if (resetCenterButton)
+		resetCenterButton->SetActionFuncAndCookie(ResetCenterButtonActionCallback, nullptr);
 
 	g_c3ui->AddWindow(g_radarWindow);
 
