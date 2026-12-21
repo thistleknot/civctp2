@@ -8,6 +8,10 @@
 #include "aui_sdl.h"
 #include "keypress.h"
 #include "SlicEngine.h"
+#include "c3ui.h"
+#include "aui_sdlsurface.h"
+
+extern C3UI *g_c3ui;
 
 SDL_Surface *aui_SDL::m_lpdd = 0;
 uint32 aui_SDL::m_SDLClassId = aui_UniqueId();
@@ -36,7 +40,14 @@ void MoM_WindowsMessageHook(void * userdata, void * hWnd,
 			while (n > 0 && (nameBuf[n-1] == '\n' || nameBuf[n-1] == '\r' || nameBuf[n-1] == ' '))
 				n--;
 			nameBuf[n] = 0;
-			if (strncmp(nameBuf, "key:", 4) == 0 && nameBuf[4] != '\0')
+			if (strncmp(nameBuf, "capture:", 8) == 0)
+			{
+				aui_SDLSurface *surface = g_c3ui
+					? dynamic_cast<aui_SDLSurface *>(g_c3ui->Primary()) : NULL;
+				if (surface)
+					SDL_SaveBMP(surface->GetSDLSurface(), nameBuf + 8);
+			}
+			else if (strncmp(nameBuf, "key:", 4) == 0 && nameBuf[4] != '\0')
 			{
 				ui_HandleKeypress((WPARAM)(unsigned char)nameBuf[4], 0);
 			}
