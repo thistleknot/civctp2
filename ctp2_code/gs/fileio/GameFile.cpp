@@ -165,7 +165,7 @@ MagicValue s_magicValue[k_NUM_MAGIC_VALUES] =
 	{ "CTP0069", 69},   // One cell grid per map plane (k_SAVE_VERSION_PLANE_GRIDS)
 	{ "CTP0070", 70},   // One vision grid per map plane (k_SAVE_VERSION_PLANE_VISION)
 	{ "CTP0071", 71},   // Plane coordinates in saved event arguments
-	{ "CTP0072", 72}    // Player magic state (k_SAVE_VERSION_MAGIC_STATE)
+	{ "CTP0072", 72}    // Player resource state (k_SAVE_VERSION_RESOURCE_STATE)
 };
 
 sint32 gamefile_CurrentVersion()
