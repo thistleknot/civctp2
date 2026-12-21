@@ -2828,7 +2828,8 @@ void ControlPanelWindow::BuildUnitList()
 			if (rec==NULL)
 				continue;
 
-			if(stricmp(rec->GetIDText(), "ORDER_ENSLAVE_SETTLER") == 0)
+			if(stricmp(rec->GetIDText(), "ORDER_ENSLAVE_SETTLER") == 0
+			|| stricmp(rec->GetIDText(), "ORDER_AUTO_EXPLORE") == 0)
 				continue;
 
 			ORDER_TEST	test=data->TestOrder(rec);

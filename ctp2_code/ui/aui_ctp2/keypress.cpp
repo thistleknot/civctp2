@@ -340,12 +340,7 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		}
 		else if (g_civApp->IsGameLoaded())
 		{
-			// Cancel script targeting mode on ESC (before checking messages)
-			if(g_scriptTargetMode && g_scriptTargetMode->IsActive())
-			{
-				g_scriptTargetMode->Cancel();
-			}
-			else if(g_currentMessageWindow &&
+			if(g_currentMessageWindow &&
 			   g_currentMessageWindow->GetMessage() &&
 			   (g_theMessagePool->IsValid(*g_currentMessageWindow->GetMessage())))
 			{

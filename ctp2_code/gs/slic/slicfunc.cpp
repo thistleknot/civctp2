@@ -69,6 +69,7 @@
 
 #include "c3.h"
 #include "SlicFunc.h"
+#include "ReqEffectEvaluator.h"
 #include "slicif.h"
 #include "StrDB.h"
 #include "civarchive.h"
