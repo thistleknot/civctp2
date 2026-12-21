@@ -2466,17 +2466,14 @@ sint32 CivApp::ProcessUI(const uint32 target_milliseconds, uint32 &used_millisec
 
 		if (m_gameLoaded && !g_modalWindow) {
 			if (!netGameLoading && ui_CheckForScroll()) {
-				do {
+				g_tiledMap->CopyMixDirtyRects(g_background->GetDirtyList());
 
-					g_tiledMap->CopyMixDirtyRects(g_background->GetDirtyList());
+				g_c3ui->Process();
 
-					g_c3ui->Process();
+				uint32 target_milliseconds=30;
+				uint32 used_milliseconds;
 
-					uint32 target_milliseconds=30;
-					uint32 used_milliseconds;
-
-					ProcessNet(target_milliseconds, used_milliseconds);
-				} while (ui_CheckForScroll());
+				ProcessNet(target_milliseconds, used_milliseconds);
 
 				g_tiledMap->RetargetTileSurface(NULL);
 				g_tiledMap->Refresh();

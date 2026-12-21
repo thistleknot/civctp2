@@ -880,7 +880,11 @@ bool ui_CheckForScroll(void)
 		}
 		keyboardScrollSteps = 0;
 	}
+#if defined(__AUI_USE_SDL__)
+	else if (g_theProfileDB->IsEdgeScroll() && SDL_GetMouseFocus() != NULL)
+#else
 	else if (g_theProfileDB->IsEdgeScroll())
+#endif
 	{
 		keyboardScrollSteps = 0;
 		if (x<4)
