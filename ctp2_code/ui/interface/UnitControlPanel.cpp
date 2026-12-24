@@ -122,7 +122,7 @@ m_cellUnitTypes()
 	Assert(m_unitDisplayGroup);
 	Assert(m_unitListLabel);
 	Assert(m_unitListNextButton);
-	Assert(m_unitListSkipButton);
+	// m_unitListSkipButton may be NULL in scenarios overriding controlpanel.ldl without Skip.
 	Assert(m_singleSelectionDisplay);
 	Assert(m_singleSelectionIcon);
 	Assert(m_multipleSelectionDisplay);
@@ -204,7 +204,8 @@ m_cellUnitTypes()
 	m_transportSelectionIcon->SetImageMapCallback(TransportSelectionImageCallback, this);
 
 	m_unitListNextButton->SetActionFuncAndCookie(NextUnitButtonActionCallback, this);
-	m_unitListSkipButton->SetActionFuncAndCookie(SkipButtonActionCallback, this);
+	if (m_unitListSkipButton)
+		m_unitListSkipButton->SetActionFuncAndCookie(SkipButtonActionCallback, this);
 
 	SetSelectionMode(MULTIPLE_SELECTION);
 
@@ -215,7 +216,7 @@ void UnitControlPanel::Update()
 {
 	if (!g_theUnitDB || !g_theWorld)
 		return;
-	if (g_selected_item) {
+	if (g_selected_item && m_unitListSkipButton) {
 		m_unitListSkipButton->Enable(g_selected_item->GetState() == SELECT_TYPE_LOCAL_ARMY);
 	}
 
