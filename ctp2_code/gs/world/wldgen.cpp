@@ -3188,8 +3188,6 @@ void World::Serialize(CivArchive &archive)
 
 		m_size.Serialize(archive) ;
 
-		// Files before format 69 hold one plane; in-memory archives (version
-		// below 0) always carry the count, as for MapPoint (DM-ENG-REQ-013).
 #if USE_FORMAT_67
 		if (g_saveFileVersion < 0 || g_saveFileVersion >= 67)
 #else
@@ -3232,7 +3230,6 @@ void World::Serialize(CivArchive &archive)
 		}
 
 		archive >> m_num_civ_starts;
-		// In-memory archives (version below 0) carry the plane layout, as for MapPoint.
 #if USE_FORMAT_67
 		if (0 <= g_saveFileVersion && g_saveFileVersion < 67)
 #else
