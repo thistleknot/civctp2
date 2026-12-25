@@ -324,7 +324,8 @@ private:
     sint32 m_recordReplay;
 
     static const sint32 k_DEFAULT_MOUSE_SCROLL_INTERVAL_MS = 20;
-    static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 5;
+    // For DirectX, set KeyboardScrollSteps=8 in userprofile.txt for smoother scrolling.
+    static const sint32 k_DEFAULT_KEYBOARD_SCROLL_STEPS = 1;
     static const sint32 k_MAX_KEYBOARD_SCROLL_STEPS = 8;
 
     sint32 m_autoRenameCities;
@@ -440,6 +441,9 @@ private:
     /// Play the intro movie at startup (the nointromovie command line
     /// option skips it too)
     sint32 m_playIntroMovie;
+    /// ctp2-redux: sharp integer scaling of the picture: -1 off (the
+    /// resolution is stretched to the screen), 0 automatic, 1 to 4 fixed
+    sint32 m_displayScale;
 
     PointerList<ProfileVar> *m_vars;
     BOOL m_loadedFromTutorial;
@@ -648,6 +652,7 @@ public:
     void SetShowCityProduction(BOOL on)                 { m_showCityProduction = on; }
 
     void SetWindowedMode(BOOL val)                      { m_windowedMode = val; }
+    void SetDisplayScale(sint32 scale)                  { m_displayScale = scale; }
     void SetSleepingUnitsBoard(BOOL val)                { m_sleepingUnitsBoard = val; }
     void SetPlayIntroMovie(BOOL val)                    { m_playIntroMovie = val; }
 
@@ -934,6 +939,7 @@ public:
     BOOL    IsShowCityProduction()              { return m_showCityProduction; }
 
     BOOL    IsWindowedMode() const              { return m_windowedMode; }
+    sint32  GetDisplayScale() const             { return m_displayScale; }
     BOOL    IsSleepingUnitsBoard() const        { return m_sleepingUnitsBoard; }
     BOOL    IsPlayIntroMovie() const            { return m_playIntroMovie; }
 };

@@ -6384,7 +6384,8 @@ ORDER_RESULT ArmyData::Bombard(const MapPoint &orderPoint)
 	//EMOD
 	// add WonderCheck for EnablesPunativeAirstrikes
 	bool Punstrike = true;
-	if(!wonderutil_GetEnablesPunativeAirstrikes(g_player[m_owner]->m_builtWonders)
+	if(!AlltaSneakBombard
+	&& !wonderutil_GetEnablesPunativeAirstrikes(g_player[m_owner]->m_builtWonders)
 	&& !m_array[i].GetMovementTypeAir()
 //	&& !m_array[i].GetDBRec()->GetMovementTypeAir()
 	){
@@ -11702,8 +11703,20 @@ bool ArmyData::DoLeaveOurLandsCheck(const MapPoint &newPos,
 		sint32 i;
 		for(i = 0; i < m_nElements; i++)
 		{
-			if(m_array[i].GetAttack() > 0 ||
-			   m_array[i].GetDBRec()->GetVisionClassStandard())
+			const UnitRecord *rec = m_array[i].GetDBRec();
+
+			// Diplomats are not troops: entering with them must not trigger
+			// the stop-trespassing confirmation/violation. A standard-vision
+			// diplomat used to be counted here as a non-special unit.
+			if(rec->GetEstablishEmbassy() || rec->GetThrowParty() || rec->GetHearGossip())
+				continue;
+
+			// Settlers (land or sea) always count as troops: founding a city
+			// in a neighbour's territory is a trespass on a large scale, even
+			// for a unit whose vision class alone would not count.
+			if(rec->GetSettleCityTypeIndex() >= 0 ||
+			   m_array[i].GetAttack() > 0 ||
+			   rec->GetVisionClassStandard())
 			{
 				atLeastOneNonSpecialUnit = true;
 			}

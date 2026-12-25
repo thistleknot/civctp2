@@ -243,6 +243,7 @@ sint32                              g_modalWindow = 0;
 
 BOOL                                g_helpMode = TRUE;
 
+static bool                         s_edgeScrollActive = false;
 static uint32                       s_scrollcurtick =0;
 static uint32                       s_lastscrolltick=0;
 static sint32                       s_scrolltime =k_SMOOTH_START_TIME;
@@ -284,6 +285,9 @@ static int ctp2redux_CrtReportHookW(int reportType, wchar_t *message, int *retur
 #endif
 BOOL g_noAssertDialogs = FALSE;
 BOOL g_runInBackground = FALSE;
+// ctp2-redux: ctp2 spriteexport:<folder> exports the sprite frames and quits
+// (for the upscaling script; no "-", that would read as a scenario)
+MBCHAR g_spriteExportArg[_MAX_PATH] = { 0 };
 BOOL g_runSpriteEditor = FALSE;
 BOOL g_eventLog = FALSE;
 
@@ -420,6 +424,11 @@ int ui_Initialize(void)
 		g_exclusiveMode );
 	Assert( AUI_NEWOK(g_c3ui,auiErr) );
 	if ( !AUI_NEWOK(g_c3ui,auiErr) ) return 10;
+
+	// ctp2-redux: the map in the pixels of the frame up to 3x (larger factors
+	// would overflow the 16 bit offsets of the tile and sprite data); at 4x
+	// it stays in game pixels and is enlarged
+	g_tileScale = (g_c3ui->Scale() >= 2 && g_c3ui->Scale() <= k_TILE_SCALE_MAX) ? g_c3ui->Scale() : 1;
 
 	if (g_exclusiveMode)
 		g_c3ui->MinimizeOnAltTabOut(TRUE);
@@ -683,6 +692,8 @@ void ui_FlushPendingZoomRedraw(void)
 /// \param delta Amount and direction of mouse wheel rotation
 void ui_HandleMouseWheel(sint16 delta)
 {
+	// SDL pumps wheel events inside the edge-scroll loop.
+	if (s_edgeScrollActive) return;
 	if (!g_civApp)  return;
 	if (0 == delta) return; // no rotation
 
@@ -771,6 +782,23 @@ bool compute_scroll_deltas(sint32 time,sint32 &deltaX,sint32 &deltaY)
 
 bool ui_CheckForScroll(void)
 {
+#if defined(__AUI_USE_DIRECTX__)
+	// The Win32 message loop resumes only after edge scrolling stops.
+	if (s_edgeScrollActive)
+	{
+		MSG msg;
+		while (PeekMessage(&msg, gHwnd, WM_MOUSEWHEEL, WM_MOUSEWHEEL, PM_REMOVE))
+		{
+			if (msg.message == WM_QUIT)
+			{
+				PostQuitMessage(static_cast<int>(msg.wParam));
+				break;
+			}
+		}
+	}
+#endif
+	s_edgeScrollActive = false;
+
 	if (!g_tiledMap) return false;
 
 	sint32		hscroll = g_tiledMap->GetZoomTilePixelWidth();
@@ -946,6 +974,7 @@ bool ui_CheckForScroll(void)
 
 		if (isMouseScrolling)
 		{
+			s_edgeScrollActive = true;
 			g_cursorManager->SaveCursor();
 			g_cursorManager->SetCursor(scrollCursor);
 		}
@@ -1311,6 +1340,17 @@ void ParseCommandLine(PSTR szCmdLine)
 		g_useIntroMovie = !(NULL != strstr(szCmdLine, "nointromovie"));
 	g_noAssertDialogs = (NULL != strstr(szCmdLine, "noassertdialogs"));
 	g_runInBackground = (NULL != strstr(szCmdLine, "runinbackground"));
+	if (char const * exportArg = strstr(szCmdLine, "spriteexport:"))
+	{
+		// the folder is the rest of the line (it may contain blanks)
+		strncpy(g_spriteExportArg, exportArg + strlen("spriteexport:"), _MAX_PATH - 1);
+		g_spriteExportArg[_MAX_PATH - 1] = '\0';
+		size_t length = strlen(g_spriteExportArg);
+		while (length > 0 && (g_spriteExportArg[length - 1] == ' ' || g_spriteExportArg[length - 1] == '"'))
+			g_spriteExportArg[--length] = '\0';
+		if (g_spriteExportArg[0] == '"')
+			memmove(g_spriteExportArg, g_spriteExportArg + 1, length);
+	}
 	g_runSpriteEditor = (NULL != strstr(szCmdLine, "runspriteeditor"));
 
 #if defined(__AUI_USE_SDL__)
