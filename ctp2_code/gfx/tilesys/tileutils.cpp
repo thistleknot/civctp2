@@ -582,8 +582,10 @@ Pixel16 *tileutils_EncodeTile16(Pixel16 *buf, uint16 width, uint16 height, size_
 
 	Pixel16 *               tableStart          = table;
 	uint16 *    			firstNonEmptyPtr    = table;
+	*firstNonEmptyPtr = 0;
 	table++;
 	uint16 *    			endLinePtr          = table;
+	*endLinePtr = 0;
 	table++;
 
 	Pixel16	*               startOfData         = outBuf;
@@ -618,7 +620,12 @@ Pixel16 *tileutils_EncodeTile16(Pixel16 *buf, uint16 width, uint16 height, size_
 	if (lastNonEmpty != -1) {
 		*endLinePtr = lastNonEmpty;
 	} else {
-		Assert(lastNonEmpty != -1);
+		if (size) {
+			*size = 0;
+		}
+		delete[] outBuf;
+		delete[] tableStart;
+		return NULL;
 	}
 
 	size_t tableSize = ((*endLinePtr-*firstNonEmptyPtr + 1 + 2)) * 2;
