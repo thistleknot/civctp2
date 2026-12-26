@@ -281,13 +281,276 @@ void World::SwapWorkingPlane(const sint32 plane)
 //              for every plane at once, by CreateTheWorld (ADR-006).
 //
 //----------------------------------------------------------------------------
+namespace
+{
+	enum AbyssGoodKind
+	{
+		ABYSS_GOOD_NONE = 0,
+		ABYSS_GOOD_MANA_STONE,
+		ABYSS_GOOD_MANA_CRYSTAL,
+		ABYSS_GOOD_MITHRIL,
+		ABYSS_GOOD_ADAMANTIUM
+	};
+
+	AbyssGoodKind ClassifyAbyssGood(sint32 const resIdx)
+	{
+		if (resIdx < 0 || !g_theResourceDB || resIdx >= g_theResourceDB->NumRecords())
+			return ABYSS_GOOD_NONE;
+
+		char const * name = g_theResourceDB->Get(resIdx)->GetNameText();
+		if (!name)
+			return ABYSS_GOOD_NONE;
+		if (strcmp(name, "Mana Stone") == 0)
+			return ABYSS_GOOD_MANA_STONE;
+		if (strcmp(name, "Mana Crystal") == 0)
+			return ABYSS_GOOD_MANA_CRYSTAL;
+		if (strcmp(name, "Mithril Ore") == 0)
+			return ABYSS_GOOD_MITHRIL;
+		if (strcmp(name, "Adamantium") == 0)
+			return ABYSS_GOOD_ADAMANTIUM;
+		return ABYSS_GOOD_NONE;
+	}
+
+	bool HasAnyAbyssTargetGoods()
+	{
+		if (!g_theResourceDB)
+			return false;
+		sint32 const numRes = g_theResourceDB->NumRecords();
+		for (sint32 i = 0; i < numRes; ++i)
+		{
+			if (ClassifyAbyssGood(i) != ABYSS_GOOD_NONE)
+				return true;
+		}
+		return false;
+	}
+
+	void CountPlaneStrategicGoods(
+		World const & world,
+		sint32 & manaStone,
+		sint32 & manaCrystal,
+		sint32 & mithril,
+		sint32 & adamant)
+	{
+		manaStone   = 0;
+		manaCrystal = 0;
+		mithril     = 0;
+		adamant     = 0;
+
+		sint32 const width  = world.GetXWidth();
+		sint32 const height = world.GetYHeight();
+		for (sint32 x = 0; x < width; ++x)
+		{
+			for (sint32 y = 0; y < height; ++y)
+			{
+				sint32 goodIdx = -1;
+				if (!world.GetGood(MapPoint(static_cast<sint16>(x), static_cast<sint16>(y)), goodIdx))
+					continue;
+				switch (ClassifyAbyssGood(goodIdx))
+				{
+				case ABYSS_GOOD_MANA_STONE:   ++manaStone;   break;
+				case ABYSS_GOOD_MANA_CRYSTAL: ++manaCrystal; break;
+				case ABYSS_GOOD_MITHRIL:      ++mithril;     break;
+				case ABYSS_GOOD_ADAMANTIUM:   ++adamant;     break;
+				default: break;
+				}
+			}
+		}
+	}
+
+	bool HasAdjacentGood(World const & world, MapPoint const & pos)
+	{
+		RadiusIterator it(pos, 1);
+		for (it.Start(); !it.End(); it.Next())
+		{
+			if (it.Pos() == pos)
+				continue;
+			sint32 adjGood = -1;
+			if (world.GetGood(it.Pos(), adjGood))
+				return true;
+		}
+		return false;
+	}
+
+	void EnrichCategoryDeficit(
+		World & world,
+		AbyssGoodKind const kind,
+		sint32 deficit)
+	{
+		if (deficit <= 0)
+			return;
+
+		struct Candidate
+		{
+			sint16 x;
+			sint16 y;
+			sint32 slot1Based;
+		};
+
+		sint32 const width  = world.GetXWidth();
+		sint32 const height = world.GetYHeight();
+
+		for (int relaxAdj = 0; relaxAdj < 2 && deficit > 0; ++relaxAdj)
+		{
+			std::vector<Candidate> cands;
+			for (sint32 x = 0; x < width; ++x)
+			{
+				for (sint32 y = 0; y < height; ++y)
+				{
+					MapPoint const pos(static_cast<sint16>(x), static_cast<sint16>(y));
+					sint32 curGood = -1;
+					if (world.GetGood(pos, curGood))
+						continue;
+					if (!relaxAdj && HasAdjacentGood(world, pos))
+						continue;
+
+					Cell const * cell = world.GetCell(pos);
+					if (!cell)
+						continue;
+					TerrainRecord const * rec = g_theTerrainDB->Get(cell->GetTerrain());
+					if (!rec)
+						continue;
+
+					sint32 matchingSlots[k_MAX_GOODS_TYPES_PER_TERRAIN];
+					sint32 matchCount = 0;
+					for (sint32 i = 0; i < rec->GetNumResources() && matchCount < k_MAX_GOODS_TYPES_PER_TERRAIN; ++i)
+					{
+						if (ClassifyAbyssGood(rec->GetResourcesIndex(i)) == kind)
+							matchingSlots[matchCount++] = i + 1;
+					}
+					if (matchCount > 0)
+					{
+						sint32 const chosenSlot = matchingSlots[g_rand->Next(matchCount)];
+						Candidate c = { static_cast<sint16>(x), static_cast<sint16>(y), chosenSlot };
+						cands.push_back(c);
+					}
+				}
+			}
+
+			while (deficit > 0 && !cands.empty())
+			{
+				size_t const k = static_cast<size_t>(g_rand->Next(static_cast<sint32>(cands.size())));
+				Candidate const c = cands[k];
+				cands[k] = cands.back();
+				cands.pop_back();
+				world.SetGood(c.x, c.y, c.slot1Based);
+				--deficit;
+			}
+		}
+	}
+
+	void EnrichExtraPlaneGoods(
+		World & world,
+		sint32 const plane0Mana,
+		sint32 const plane0Mithril,
+		sint32 const plane0Adamant)
+	{
+		if (!HasAnyAbyssTargetGoods())
+			return;
+
+		sint32 const width  = world.GetXWidth();
+		sint32 const height = world.GetYHeight();
+
+		// Pass 1 & 2: upgrade non-target goods on matching terrains (60%),
+		// and seed extra Abyss minerals / Mana Stones on empty non-adjacent tiles.
+		for (sint32 x = 0; x < width; ++x)
+		{
+			for (sint32 y = 0; y < height; ++y)
+			{
+				MapPoint const pos(static_cast<sint16>(x), static_cast<sint16>(y));
+				Cell const * cell = world.GetCell(pos);
+				if (!cell)
+					continue;
+				TerrainRecord const * rec = g_theTerrainDB->Get(cell->GetTerrain());
+				if (!rec)
+					continue;
+
+				sint32 allSlots[k_MAX_GOODS_TYPES_PER_TERRAIN];
+				sint32 allCount = 0;
+				sint32 oreSlots[k_MAX_GOODS_TYPES_PER_TERRAIN];
+				sint32 oreCount = 0;
+				sint32 manaStoneSlots[k_MAX_GOODS_TYPES_PER_TERRAIN];
+				sint32 manaStoneCount = 0;
+				sint32 manaCrystalSlots[k_MAX_GOODS_TYPES_PER_TERRAIN];
+				sint32 manaCrystalCount = 0;
+
+				sint32 const numRes = rec->GetNumResources();
+				for (sint32 i = 0; i < numRes && i < k_MAX_GOODS_TYPES_PER_TERRAIN; ++i)
+				{
+					AbyssGoodKind const k = ClassifyAbyssGood(rec->GetResourcesIndex(i));
+					if (k == ABYSS_GOOD_NONE)
+						continue;
+					sint32 const slot1 = i + 1;
+					allSlots[allCount++] = slot1;
+					if (k == ABYSS_GOOD_MITHRIL || k == ABYSS_GOOD_ADAMANTIUM)
+						oreSlots[oreCount++] = slot1;
+					else if (k == ABYSS_GOOD_MANA_STONE)
+						manaStoneSlots[manaStoneCount++] = slot1;
+					else if (k == ABYSS_GOOD_MANA_CRYSTAL)
+						manaCrystalSlots[manaCrystalCount++] = slot1;
+				}
+				if (allCount == 0)
+					continue;
+
+				sint32 curGood = -1;
+				if (world.GetGood(pos, curGood))
+				{
+					if (ClassifyAbyssGood(curGood) == ABYSS_GOOD_NONE && g_rand->Next(100) < 60)
+					{
+						world.SetGood(x, y, allSlots[g_rand->Next(allCount)]);
+					}
+				}
+				else if (!HasAdjacentGood(world, pos))
+				{
+					if (oreCount > 0 && g_rand->Next(100) < 25)
+					{
+						world.SetGood(x, y, oreSlots[g_rand->Next(oreCount)]);
+					}
+					else if (manaStoneCount > 0 && g_rand->Next(100) < 25)
+					{
+						world.SetGood(x, y, manaStoneSlots[g_rand->Next(manaStoneCount)]);
+					}
+					else if (manaCrystalCount > 0 && g_rand->Next(100) < 15)
+					{
+						world.SetGood(x, y, manaCrystalSlots[g_rand->Next(manaCrystalCount)]);
+					}
+				}
+			}
+		}
+
+		// Pass 3: guarantee Plane 1+ strictly exceeds Plane 0 counts
+		// (covers Arcanus's up-to-10 SLIC desert Mana Stone seed plus margin).
+		sint32 curMana = 0, curCrystal = 0, curMithril = 0, curAdamant = 0;
+		CountPlaneStrategicGoods(world, curMana, curCrystal, curMithril, curAdamant);
+
+		sint32 const targetMana    = plane0Mana + 12;
+		sint32 const targetMithril = plane0Mithril + 6;
+		sint32 const targetAdamant = plane0Adamant + 6;
+
+		EnrichCategoryDeficit(world, ABYSS_GOOD_MANA_STONE, targetMana - curMana);
+		EnrichCategoryDeficit(world, ABYSS_GOOD_MITHRIL,    targetMithril - curMithril);
+		EnrichCategoryDeficit(world, ABYSS_GOOD_ADAMANTIUM, targetAdamant - curAdamant);
+	}
+}
+
 void World::GeneratePlane(const sint32 plane)
 {
+	sint32 p0Mana = 0, p0Crystal = 0, p0Mithril = 0, p0Adamant = 0;
+	CountPlaneStrategicGoods(*this, p0Mana, p0Crystal, p0Mithril, p0Adamant);
+
 	SwapWorkingPlane(plane);
 
 	MapPoint startsUnused[k_MAX_PLAYERS];  // starting positions come from plane 0
 	GenerateRandMap(startsUnused);
 	SetAllMoveCost();
+
+	sint32 p1Mana = 0, p1Crystal = 0, p1Mithril = 0, p1Adamant = 0;
+	if (plane >= 1)
+	{
+		EnrichExtraPlaneGoods(*this, p0Mana, p0Mithril, p0Adamant);
+		CountPlaneStrategicGoods(*this, p1Mana, p1Crystal, p1Mithril, p1Adamant);
+		DPRINTF(k_DBG_GAMESTATE, ("[DualMaps] PlaneGoods p0(mana=%d,crystal=%d,mithril=%d,adamant=%d) p%d(mana=%d,crystal=%d,mithril=%d,adamant=%d)\n",
+			p0Mana, p0Crystal, p0Mithril, p0Adamant, plane, p1Mana, p1Crystal, p1Mithril, p1Adamant));
+	}
 
 	SwapWorkingPlane(plane);
 
