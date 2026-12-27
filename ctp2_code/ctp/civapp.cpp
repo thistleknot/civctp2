@@ -2497,9 +2497,16 @@ void CivApp::ProcessGraphicsCallback(void)
 
 	s_inCallback = true;
 
-	g_tiledMap->CheckMapScale();
-	g_tiledMap->RestoreMixFromMap(g_tiledMap->GetMixSurface());
-	g_background->Draw();
+	static int s_momHeadless = -1;
+	if (s_momHeadless < 0) {
+		const char *hl = getenv("MOM_HEADLESS");
+		s_momHeadless = (hl && hl[0] == '1') ? 1 : 0;
+	}
+	if (!s_momHeadless) {
+		g_tiledMap->CheckMapScale();
+		g_tiledMap->RestoreMixFromMap(g_tiledMap->GetMixSurface());
+		g_background->Draw();
+	}
 	g_c3ui->Process();
 
 	if (!g_network.IsActive() || g_network.ReadyToStart())

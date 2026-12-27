@@ -116,7 +116,9 @@ void Player::BeginTurn()
 
 	if(!g_network.IsActive() || g_network.IsHost() || (m_owner == g_network.GetPlayerIndex()))
 	{
+		extern void WriteMomSnapshotIfDue(Player *pl, sint32 curRound);
 		DPRINTF(k_DBG_GAMESTATE, ("Player[%d]::BeginTurn: running\n", m_owner));
+		WriteMomSnapshotIfDue(this, m_current_round);
 
 		m_civRevoltingCitiesShouldJoin = -1;
 

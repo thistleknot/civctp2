@@ -244,6 +244,7 @@
 #include "Score.h"
 #include "SelItem.h"
 #include "SlicEngine.h"
+#include "SlicNamedSymbol.h"
 #include "SlicObject.h"
 #include "SlicSegment.h"
 #ifdef MOVED_TO_SOUNDEVENT_CPP
@@ -2421,6 +2422,183 @@ sint32 Player::CalcUnitSupportGold()
 	}
 
 	return gold;
+}
+
+static sint32 MomSnapSlicInt(const char *name)
+{
+	if(!g_slicEngine) return 0;
+	SlicNamedSymbol *sym = g_slicEngine->GetSymbol(name);
+	if(!sym) return 0;
+	sint32 val = 0;
+	return sym->GetIntValue(val) ? val : 0;
+}
+
+static sint32 MomSnapSlicArrInt(const char *name, sint32 idx)
+{
+	if(!g_slicEngine) return 0;
+	SlicNamedSymbol *sym = g_slicEngine->GetSymbol(name);
+	if(!sym) return 0;
+	SS_TYPE rt = SS_TYPE_INT;
+	SlicStackValue rv;
+	rv.m_int = 0;
+	return (sym->ArrayLookup(idx, rt, rv) && rt == SS_TYPE_INT) ? rv.m_int : 0;
+}
+
+static sint32 MomSnapPopCount64(uint64 mask)
+{
+	sint32 cnt = 0;
+	while(mask) {
+		cnt += static_cast<sint32>(mask & 1ULL);
+		mask >>= 1;
+	}
+	return cnt;
+}
+
+void WriteMomSnapshotIfDue(Player *pl, sint32 curRound)
+{
+	const char *snapPath = getenv("MOM_SNAP_FILE");
+	if(!snapPath || !*snapPath || !pl) return;
+
+	static sint32 s_interval = -1;
+	static sint32 s_lastRoundSeen[k_MAX_PLAYERS];
+	static sint32 s_prevCities[k_MAX_PLAYERS];
+	static sint32 s_cumGained[k_MAX_PLAYERS];
+	static sint32 s_cumLost[k_MAX_PLAYERS];
+
+	if(s_interval <= 0) {
+		const char *iv = getenv("MOM_SNAP_INTERVAL");
+		s_interval = (iv && *iv) ? atoi(iv) : 25;
+		if(s_interval <= 0) s_interval = 25;
+		for(sint32 i = 0; i < k_MAX_PLAYERS; ++i) {
+			s_lastRoundSeen[i] = -1;
+			s_prevCities[i] = -1;
+			s_cumGained[i] = 0;
+			s_cumLost[i] = 0;
+		}
+	}
+
+	const sint32 owner = pl->GetOwner();
+	if(owner < 0 || owner >= k_MAX_PLAYERS) return;
+	if(curRound < s_lastRoundSeen[owner]) {
+		// New game started in same process
+		s_prevCities[owner] = -1;
+		s_cumGained[owner] = 0;
+		s_cumLost[owner] = 0;
+	}
+	s_lastRoundSeen[owner] = curRound;
+
+	const sint32 nCities = pl->GetAllCitiesList() ? pl->GetAllCitiesList()->Num() : 0;
+	if(s_prevCities[owner] >= 0) {
+		if(nCities > s_prevCities[owner]) s_cumGained[owner] += (nCities - s_prevCities[owner]);
+		else if(nCities < s_prevCities[owner]) s_cumLost[owner] += (s_prevCities[owner] - nCities);
+	}
+	s_prevCities[owner] = nCities;
+
+	if(curRound != 1 && (curRound % s_interval) != 0) return;
+
+	sint32 pop = 0;
+	sint32 forts = 0;
+	sint32 blightCities = 0;
+	if(pl->GetAllCitiesList()) {
+		for(sint32 i = 0; i < nCities; ++i) {
+			Unit c = pl->GetAllCitiesList()->Get(i);
+			if(!c.IsValid()) continue;
+			const CityData *cd = c.GetCityData();
+			if(cd) {
+				pop += cd->PopCount();
+				if(cd->HasCityWalls()) forts++;
+			}
+			if(g_theWorld && g_theWorld->GetTerrainType(c.RetPos()) == 17) {
+				blightCities++;
+			}
+		}
+	}
+
+	sint32 nUnits = pl->GetAllUnitList() ? pl->GetAllUnitList()->Num() : 0;
+	sint32 validUnits = 0;
+	sint32 hpCur = 0;
+	sint32 hpMax = 0;
+	sint32 typeCounts[512];
+	memset(typeCounts, 0, sizeof(typeCounts));
+	if(pl->GetAllUnitList()) {
+		for(sint32 i = 0; i < nUnits; ++i) {
+			Unit u = pl->GetAllUnitList()->Get(i);
+			if(!u.IsValid()) continue;
+			validUnits++;
+			hpCur += static_cast<sint32>(u.GetHP());
+			const UnitData *ud = u.GetData();
+			if(ud) hpMax += ud->CalculateTotalHP();
+			sint32 ut = u.GetType();
+			if(ut >= 0 && ut < 512) typeCounts[ut]++;
+		}
+	}
+
+	sint32 advCount = 0;
+	if(pl->m_advances) {
+		sint32 numAdv = pl->m_advances->GetNum();
+		for(sint32 a = 0; a < numAdv; ++a) {
+			if(pl->m_advances->HasAdvance(a)) advCount++;
+		}
+	}
+
+	sint32 ringsForged = 0;
+	for(sint32 ri = 0; ri < 5; ++ri) {
+		if(MomSnapSlicArrInt("MomRingWonderForged", ri) > 0) ringsForged++;
+	}
+	sint32 goodsMask =
+		(MomSnapSlicArrInt("MomPlayerHasIron", owner) ? 1 : 0) |
+		(MomSnapSlicArrInt("MomPlayerHasMithril", owner) ? 2 : 0) |
+		(MomSnapSlicArrInt("MomPlayerHasAdamant", owner) ? 4 : 0) |
+		(MomSnapSlicArrInt("MomPlayerHasNightshade", owner) ? 8 : 0) |
+		(MomSnapSlicArrInt("MomPlayerHasPitch", owner) ? 16 : 0) |
+		(MomSnapSlicArrInt("MomPlayerHasLeaf", owner) ? 32 : 0) |
+		(MomSnapSlicArrInt("MomPlayerHasGold", owner) ? 64 : 0) |
+		(MomSnapSlicArrInt("MomPlayerHasDeadSupply", owner) ? 128 : 0) |
+		(MomSnapSlicArrInt("MomPlayerHasSilver", owner) ? 256 : 0);
+
+	sint32 goldLvl = pl->m_gold ? pl->m_gold->GetLevel() : 0;
+	sint32 goldGross = pl->m_gold ? pl->m_gold->GetGrossIncome() : 0;
+	sint32 wonders = MomSnapPopCount64(pl->m_builtWonders);
+
+	FILE *fp = fopen(snapPath, "a");
+	if(!fp) return;
+	fprintf(fp,
+		"{\"t\":%d,\"p\":%d,\"age\":%d,\"gov\":%d,\"gold\":%d,\"gold_in\":%d,"
+		"\"cities\":%d,\"gained\":%d,\"lost\":%d,\"pop\":%d,\"forts\":%d,\"blight_cities\":%d,"
+		"\"units\":%d,\"hp_cur\":%d,\"hp_max\":%d,\"advances\":%d,\"wonders\":%d,"
+		"\"mana\":%d,\"mana_max\":%d,\"rings_forged\":%d,\"rings_held\":%d,\"goods_mask\":%d,"
+		"\"sacrifices\":%d,\"mist_broken\":%d,\"omen\":%d,"
+		"\"stage\":%d,\"wardens_dead\":%d,\"sealed\":%d,\"won\":%d,\"mist_site\":%d,"
+		"\"unit_types\":{",
+		curRound, owner, pl->GetAge() + 1, pl->GetGovernmentType(), goldLvl, goldGross,
+		nCities, s_cumGained[owner], s_cumLost[owner], pop, forts, blightCities,
+		validUnits, hpCur, hpMax, advCount, wonders,
+		MomSnapSlicArrInt("MomMagicCur", owner),
+		MomSnapSlicArrInt("MomMagicMax", owner),
+		ringsForged,
+		MomSnapSlicArrInt("MomRingVennCount", owner),
+		goodsMask,
+		MomSnapSlicArrInt("MomDeathSacrifices", owner),
+		MomSnapSlicArrInt("MomMistPactBroken", owner),
+		MomSnapSlicArrInt("MomOmenCurseActive", owner),
+		MomSnapSlicInt("MomAbyssStage"),
+		MomSnapSlicInt("MomWardensDeadCount"),
+		MomSnapSlicInt("MomAbyssSealed"),
+		MomSnapSlicInt("MomAbyssWon"),
+		MomSnapSlicInt("MomHasMistSite"));
+
+	bool first = true;
+	sint32 numDbUnits = g_theUnitDB ? g_theUnitDB->NumRecords() : 0;
+	if(numDbUnits > 512) numDbUnits = 512;
+	for(sint32 ut = 0; ut < numDbUnits; ++ut) {
+		if(typeCounts[ut] <= 0) continue;
+		const char *nm = g_theUnitDB->GetNameStr(ut);
+		if(!nm) continue;
+		fprintf(fp, "%s\"%s\":%d", first ? "" : ",", nm, typeCounts[ut]);
+		first = false;
+	}
+	fprintf(fp, "}}\n");
+	fclose(fp);
 }
 
 #if 0 // The following is removed by the precompiler, just a note for you, E. ;)
