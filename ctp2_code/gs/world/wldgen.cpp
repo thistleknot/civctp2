@@ -100,6 +100,38 @@ static DynamicArray<MapPoint> * s_visited           = NULL;
 
 void TemperatureFilter(sint8 *map, sint32 *histogram);
 
+// Smooth scalar map fields (wetness/temperature) with a toroidal-X, clamped-Y
+// 3x3 weighted kernel [1,2,1; 2,4,2; 1,2,1]/16 to cluster adjacent biomes into
+// coherent Dwarf-Fortress/Minecraft-style regions without altering save format.
+static void SmoothScalarField(sint8 *field, sint32 w, sint32 h, sint32 passes)
+{
+    if(!field || w <= 0 || h <= 0 || passes <= 0) {
+        return;
+    }
+    const sint32 total = w * h;
+    sint8 *tmp = new sint8[total];
+    for(sint32 pass = 0; pass < passes; pass++) {
+        for(sint32 y = 0; y < h; y++) {
+            const sint32 y0 = (y > 0) ? (y - 1) : 0;
+            const sint32 y2 = (y < h - 1) ? (y + 1) : (h - 1);
+            for(sint32 x = 0; x < w; x++) {
+                const sint32 x0 = (x + w - 1) % w;
+                const sint32 x2 = (x + 1) % w;
+                sint32 sum =
+                    field[y0 * w + x0] + (2 * field[y0 * w + x]) + field[y0 * w + x2] +
+                    (2 * field[y * w + x0]) + (4 * field[y * w + x]) + (2 * field[y * w + x2]) +
+                    field[y2 * w + x0] + (2 * field[y2 * w + x]) + field[y2 * w + x2];
+                sint32 v = sum / 16;
+                if(v < -128) v = -128;
+                if(v > 127) v = 127;
+                tmp[y * w + x] = static_cast<sint8>(v);
+            }
+        }
+        memcpy(field, tmp, static_cast<size_t>(total));
+    }
+    delete [] tmp;
+}
+
 
 
 
@@ -859,6 +891,10 @@ void World::GenerateRandMap(MapPoint player_start_list[k_MAX_PLAYERS])
 	GetMapAndHistogram(secondPass, wetmap, wethistogram,
 					   &homogeneity, 1);
 
+	if(g_theProfileDB->PercentHomogenous() >= 0.0) {
+		SmoothScalarField(wetmap, m_size.x, m_size.y, 2);
+	}
+
 #ifdef DUMP_TERRAIN_HEIGHT_MAPS
 	MapDump ("logs" FILE_SEP "WetMap.bmp", wetmap, m_size.x, m_size.y);
 #endif
@@ -971,6 +1007,17 @@ void World::GenerateRandMap(MapPoint player_start_list[k_MAX_PLAYERS])
 	GetMapAndHistogram(thirdPass, temperatureMap, temperatureHist,
 					   &pass3Settings[0], 1);
 	TemperatureFilter(temperatureMap, temperatureHist);
+	if(g_theProfileDB->PercentHomogenous() >= 0.0) {
+		SmoothScalarField(temperatureMap, m_size.x, m_size.y, 2);
+		for(h = -128; h < 128; h++) {
+			temperatureHist[h] = 0;
+		}
+		for(y = 0; y < m_size.y; y++) {
+			for(x = 0; x < m_size.x; x++) {
+				temperatureHist[temperatureMap[y * m_size.x + x]]++;
+			}
+		}
+	}
 
 #ifdef DUMP_TERRAIN_HEIGHT_MAPS
 	MapDump ("logs" FILE_SEP "TempMap.bmp", temperatureMap, m_size.x, m_size.y);
