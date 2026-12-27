@@ -774,7 +774,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		if ( !g_modalWindow )
 		{
 			InfoWindow::SelectScoreTab();
-			InfoWindow::Open();
 		}
 		break;
 	case KEY_FUNCTION_OPEN_GREAT_LIBRARY:
@@ -1439,13 +1438,8 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 	case KEY_FUNCTION_EXECUTE_EYEPOINT:
 		{
 
-			if(g_currentMessageWindow)
-			{
-				if(g_theMessagePool->IsValid(*g_currentMessageWindow->GetMessage()))
-				{
-					g_currentMessageWindow->GetMessage()->AccessData()->EyePointCallback(0);
-				}
-			}
+			if (g_currentMessageWindow)
+				message_EyeAction(g_currentMessageWindow->GetMessage());
 			break;
 		}
 	case KEY_FUNCTION_MOVE_ORDER:
@@ -1543,7 +1537,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		if(!g_modalWindow)
 		{
 			InfoWindow::SelectWonderTab();
-			InfoWindow::Open();
 		}
 		break;
 
@@ -1551,7 +1544,6 @@ sint32 ui_HandleKeypress(WPARAM wParam, LPARAM lParam)
 		if(!g_modalWindow)
 		{
 			InfoWindow::SelectRankingTab();
-			InfoWindow::Open();
 		}
 		break;
 

@@ -686,6 +686,8 @@ void ui_FlushPendingZoomRedraw(void)
 	g_tiledMap->Refresh();
 	g_tiledMap->InvalidateMap();
 	g_tiledMap->ValidateMix();
+	if (g_background)
+		g_background->RefreshMouseTile();
 }
 
 /// Handle mouse wheel operation
@@ -741,6 +743,7 @@ void ui_HandleMouseWheel(sint16 delta)
 			g_tiledMap->Refresh();
 			g_tiledMap->InvalidateMap();
 			g_tiledMap->ValidateMix();
+			g_background->RefreshMouseTile();
 		}
 	}
 }
