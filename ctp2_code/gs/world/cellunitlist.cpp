@@ -392,6 +392,7 @@ bool CellUnitList::GetTopVisibleUnitOfMoveType
     double	maxStrength		= -100000.0;
     uint32	min_vis			= 0xffffffff;
     double	minmove			= -1;
+    bool	found_combat	= false;
 
 	Army	selectedArmy;
 	g_selected_item->GetSelectedArmy(selectedArmy);
@@ -417,8 +418,17 @@ bool CellUnitList::GetTopVisibleUnitOfMoveType
 			{
 				if (u.GetOwner() == looker)
 				{
-					// Looking at own units: order on movement points
-					if (u.GetMovementPoints() > minmove)
+					// Prefer real combat units over 0/0 carried items
+					// (e.g., Wands, Scrolls, Potions, Rings); tie-break on movement points.
+					bool const isCombat = (u.GetAttack() > 0.0 || u.GetDefense() > 0.0);
+					if (isCombat && !found_combat)
+					{
+						found_combat	= true;
+						maxi			= i;
+						minmove			= u.GetMovementPoints();
+						is_found_unit	= true;
+					}
+					else if (isCombat == found_combat && u.GetMovementPoints() > minmove)
 					{
 						maxi			= i;
 						minmove			= u.GetMovementPoints();

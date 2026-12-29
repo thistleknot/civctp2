@@ -48,6 +48,7 @@
 #include "ctp2_textfield.h"
 
 #include "StrDB.h"
+#include "CivilisationRecord.h"
 
 #include "civscenarios.h"
 
@@ -647,6 +648,35 @@ void ScenarioWindow::SetProfileFromScenario( void )
 			{
 				spnewgametribescreen_clearTribes();
 				spnewgametribescreen_addAllTribes();
+			}
+
+			// Refresh active civ/leader against the newly loaded scenario's
+			// civilisation DB so stale base-game profile values (e.g., "Scots"
+			// / "William Wallace") never leak into the New Game screen.
+			if (g_theCivilisationDB && g_theCivilisationDB->NumRecords() > 1)
+			{
+				sint32 defCiv = g_theProfileDB->GetCivIndex();
+				if (defCiv < 1 || defCiv >= g_theCivilisationDB->NumRecords())
+				{
+					defCiv = 1;
+				}
+				if (g_spNewGameTribeScreen)
+				{
+					spnewgametribescreen_setTribeIndex(defCiv, NULL);
+				}
+				else
+				{
+					const CivilisationRecord *civRec = g_theCivilisationDB->Get(defCiv);
+					if (civRec)
+					{
+						g_theProfileDB->SetCivIndex(defCiv);
+						g_theProfileDB->SetCivName((MBCHAR *)g_theStringDB->GetNameStr(civRec->GetPluralCivName()));
+						StringId lid = (g_theProfileDB->GetGender() == GENDER_FEMALE)
+							? civRec->GetLeaderNameFemale()
+							: civRec->GetLeaderNameMale();
+						g_theProfileDB->SetLeaderName((MBCHAR *)g_theStringDB->GetNameStr(lid));
+					}
+				}
 			}
 
 
